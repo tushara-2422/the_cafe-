@@ -1,0 +1,14 @@
+{
+  "name": "kaapi-cafe",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kaapi animated cafe website",
+  "scripts": {
+    "dev": "vite --open",
+    "build": "vite build",
+    "preview": "vite preview --open"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
