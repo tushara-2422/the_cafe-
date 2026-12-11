@@ -21,7 +21,6 @@ export default defineConfig({
   base: "./",
   plugins: [kaapiApi],
   // fixed port: a second copy stops with an error instead of hiding behind the first
-  optimizeDeps: { include: ["qrcode", "jsqr"] },
   server: { host: true, port: 5180, strictPort: true, watch: { ignored: ["**/data/**"] } },
   preview: { host: true },
   build: { rollupOptions: { input: ["index.html", "orders.html", "kitchen.html", "credits.html"] } },

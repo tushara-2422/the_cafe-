@@ -1,4 +1,3 @@
-import QRCode from "qrcode";
 import { api } from "./api-client.js";
 import { paintCart, paintProfile, buyButton } from "./header.js";
 import { MENU, CATEGORIES, TABLES, STARS_NEEDED, STAR_MIN_ORDER, REWARD_PERCENT, OFFERS, SPIN_MIN_ORDER, PRIZES, discountFor, getCart, saveCart } from "./menu-data.js";
@@ -8,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const rs = (n) => "₹" + Number(n).toLocaleString("en-IN");
 const app = $("#app");
-const state = { config: {}, user: null, table: 0, view: "", login: null, draft: null, order: null, orders: [], cart: getCart(), next: "", fromCart: false, pick: 0, cat: "" };
+const state = { config: {}, user: null, table: 0, view: "", login: null, draft: null, order: null, orders: [], cart: getCart(), next: "", fromCart: false, cat: "" };
 let poll, tick;
 
 /* ================= Talking to the server ================= */
@@ -28,7 +27,7 @@ function toast(msg) {
 /* ================= Pieces ================= */
 const STEPS = [["login", "Log in"], ["tables", "Table"], ["menu", "Menu"], ["pay", "Payment"], ["status", "Order"]];
 function steps() {
-  const at = STEPS.findIndex(([v]) => v === (state.view === "scan" ? "tables" : state.view));
+  const at = STEPS.findIndex(([v]) => v === state.view);
   return `<ol class="steps" aria-label="Order steps">${STEPS.map(([, l], i) => `<li class="${i < at ? "done" : i === at ? "now" : ""}" ${i === at ? 'aria-current="step"' : ""}><span>${i < at ? '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' : i + 1}</span>${l}</li>`).join("")}</ol>`;
 }
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
@@ -65,21 +64,6 @@ const trackBar = (o = state.order) => o?.spin && !o.prize ? `<button class="trac
 
 /* the café tables; the second picture, with the chairs pulled out and coffee served, shows on hover */
 const tableArt = (n) => { const kind = (n - 1) % 2 ? "tan" : "green"; return `<span class="room"><img src="images/tables/table-${kind}.webp" alt="" /><img class="room__open" src="images/tables/table-${kind}-open.webp" alt="" /><b>${n}</b></span><span class="table__name">Table ${n}</span>`; };
-
-/* the printed QR card that stands on each table; every table has its own colours and shapes */
-const PAINT = [["#4a2a20", "#c9602a", "#f0b68c"], ["#3e5a44", "#26392b", "#b9cbb0"], ["#b9531f", "#6f2d13", "#f5cda6"], ["#2c463a", "#c9602a", "#e9d9b8"], ["#7a4b30", "#41261a", "#dfb98c"],
-  ["#56704f", "#b9531f", "#e6dcb9"], ["#8c3d1c", "#3c5341", "#f0c19a"], ["#2f3f34", "#6f8a66", "#e39a68"], ["#5a3324", "#3e5a44", "#e8cba2"], ["#4c6650", "#5a3020", "#cfdcc3"]];
-const SHAPES = [
-  ["M0 0H108C118 30 96 52 74 60C40 66 46 92 66 112C92 150 60 190 72 236C78 262 66 280 60 300H0Z", "M200 62C158 70 150 104 168 130C188 160 146 190 142 226C140 262 120 276 116 300H200Z"],
-  ["M200 0V96C176 108 152 92 148 66C146 40 118 34 112 0Z", "M0 92C40 96 52 128 36 160C18 198 66 214 92 236C120 258 112 284 120 300H0Z"],
-  ["M0 0H70C76 28 52 44 40 66C28 92 10 88 0 100Z", "M200 124C164 132 166 168 178 190C192 222 150 232 118 244C76 256 60 280 22 284L0 278V300H200Z"],
-  ["M200 0H128C124 34 150 46 168 62C190 84 160 128 182 152C190 160 196 160 200 158Z", "M0 150C26 148 40 176 34 204C28 238 66 240 84 262C96 278 92 290 94 300H0Z"],
-  ["M0 46C34 40 44 70 30 98C14 128 44 148 40 180C36 214 14 216 0 220Z", "M200 88C170 96 176 136 170 164C162 204 186 222 156 246C128 268 128 284 124 300H200Z"],
-];
-function tent(n, inside) {
-  const c = PAINT[(n - 1) % PAINT.length], [a, b] = SHAPES[(n - 1) % SHAPES.length], flip = n > SHAPES.length ? 'transform="translate(200 0) scale(-1 1)"' : "";
-  return `<span class="tent"><span class="tent__face" style="--c:${c[0]}"><svg viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true"><rect width="200" height="300" fill="${c[0]}" /><g ${flip}><path d="${a}" fill="${c[1]}" /><path d="${b}" fill="${c[2]}" /></g></svg><span class="tent__no" aria-hidden="true">TABLE<b>${n}</b></span><span class="tent__qr">${inside}</span></span></span>`;
-}
 
 /* the treat wheel */
 const SLICE = 360 / PRIZES.length;
@@ -124,18 +108,8 @@ const views = {
 
   tables() {
     return `${trackBar()}${starCard()}
-      <div class="head"><div><h1>Hi ${esc(state.user.name.split(" ")[0])}, where are you sitting?</h1><p>Select your table to get started.</p></div>
-        <button class="btn btn--cream btn--sm" data-act="print">Print table codes</button></div>
-      <div class="tables">${Array.from({ length: TABLES }, (_, i) => `<button class="table" style="--i:${i}" data-table="${i + 1}" aria-label="Select table ${i + 1}">${tableArt(i + 1)}${tent(i + 1, `<span data-qr="${i + 1}"></span>`)}</button>`).join("")}</div>`;
-  },
-
-  scan() {
-    const camera = !USE_CAMERA || Boolean(navigator.mediaDevices?.getUserMedia);
-    return `<div class="narrow scan"><div><h1>Scan the code for table ${state.pick}</h1><p class="lede">Point your phone's camera at this code, or at the one on your table. The menu opens by itself.</p></div>
-      <div class="scan__box">${tent(state.pick, `<span class="scan__qr" data-qr="${state.pick}"></span><video id="cam" playsinline muted hidden aria-label="Camera view"></video>`)}</div>
-      <p class="err" id="err" role="alert"></p>
-      <div class="actions"><button class="btn btn--cream" data-act="tables">Change table</button>${camera ? '<button class="btn btn--orange" data-act="camera">Scan with camera</button>' : ""}</div>
-      ${USE_CAMERA ? `<button class="scan__skip" data-act="skipScan">Can't scan? Open the menu here</button>` : ""}</div>`;
+      <div class="head"><div><h1>Hi ${esc(state.user.name.split(" ")[0])}, where are you sitting?</h1><p>Select your table to see the menu.</p></div></div>
+      <div class="tables">${Array.from({ length: TABLES }, (_, i) => `<button class="table" style="--i:${i}" data-table="${i + 1}" aria-label="Select table ${i + 1}">${tableArt(i + 1)}</button>`).join("")}</div>`;
   },
 
   menu() {
@@ -204,23 +178,20 @@ function render() {
   paintCart(state.cart); paintProfile(state.user);
   if (state.view === "login") $("#code")?.focus();
   if (state.view === "login" && state.login) countdown();
-  if (["tables", "scan"].includes(state.view)) $$("[data-qr]").forEach(async (el) => {
-    el.innerHTML = await QRCode.toString(`${state.config.base}/orders.html?table=${el.dataset.qr}`, { type: "svg", margin: 2, color: { dark: "#2f4734", light: "#ffffff" } });
-  });
   if (state.view === "menu") renderBill();
 }
 function go(view, push = true) {
   if (!["login", "cart"].includes(view) && !state.user) { state.next = ["profile", "tables", "status"].includes(view) ? view : ""; view = "login"; }
   if (view === "login" && state.user) view = "tables";
   if (["menu", "pay"].includes(view) && !state.table) view = "tables";
-  if (view === "scan" && !state.pick) view = "tables";
+  if (!views[view]) view = "tables";
   if (view === "pay" && !totals().count) view = "menu";
   if (view === "status" && !state.order) view = "tables";
-  if (!["tables", "scan", "login"].includes(view)) state.fromCart = false;
+  if (!["tables", "login"].includes(view)) state.fromCart = false;
   state.view = view; state.spinning = false;
   if (state.table) remember(state.table);
-  clearInterval(poll); clearInterval(tick); stopCamera();
-  if (push) history.pushState({ view }, "", location.pathname + (state.table && !["tables", "scan"].includes(view) ? `?table=${state.table}` : "") + (HASH[view] ? "#" + HASH[view] : ""));
+  clearInterval(poll); clearInterval(tick);
+  if (push) history.pushState({ view }, "", location.pathname + (state.table && view !== "tables" ? `?table=${state.table}` : "") + (HASH[view] ? "#" + HASH[view] : ""));
   render();
   scrollTo({ top: 0, behavior: "instant" });
   if (view !== "login") app.focus({ preventScroll: true });
@@ -369,55 +340,13 @@ function confetti(box) {
   }
 }
 
-/* ================= Scanning the table's code ================= */
-// For now "Scan with camera" opens the chosen table's menu straight away. Set this to true to really scan.
-const USE_CAMERA = false;
-let stream, scanning = 0;
-function stopCamera() { scanning++; stream?.getTracks().forEach((t) => t.stop()); stream = null; }
 function openTable(n) { state.table = n; go(state.fromCart ? "cart" : "menu"); }
-async function startCamera() {
-  stopCamera();
-  const run = scanning;
-  let got;
-  try { got = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }); } catch {
-    throw new Error("We couldn't use the camera. Allow it in your browser, or open the menu with the link below.");
-  }
-  if (run !== scanning) return got.getTracks().forEach((t) => t.stop()); // they left while the camera was starting
-  stream = got;
-  const { default: jsQR } = await import("jsqr");
-  if (run !== scanning) return;
-  const video = $("#cam");
-  video.srcObject = stream;
-  await video.play();
-  if (run !== scanning) return;
-  video.hidden = false; $(".scan__qr").hidden = true;
-  const canvas = document.createElement("canvas"), g = canvas.getContext("2d", { willReadFrequently: true });
-  const look = () => {
-    if (run !== scanning) return;
-    const w = video.videoWidth, h = video.videoHeight;
-    if (w) {
-      const k = Math.min(1, 640 / w);
-      canvas.width = w * k; canvas.height = h * k;
-      g.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const found = jsQR(g.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
-      if (found) {
-        const n = Number(/\/orders(?:\.html)?\?table=(\d+)$/.exec(found.data)?.[1]);
-        if (n >= 1 && n <= TABLES) return openTable(n);
-        showError("That isn't one of our table codes.");
-      }
-    }
-    setTimeout(look, 150);
-  };
-  look();
-}
 
 /* ================= Clicks ================= */
 const actions = {
   resend: (b) => busy(b, () => askCode(state.draft)).then(() => state.login && countdown()),
   renumber: () => { state.login = null; render(); },
   tables: () => { state.table = 0; go("tables"); },
-  camera: (b) => (USE_CAMERA ? busy(b, startCamera) : openTable(state.pick)),
-  skipScan: () => openTable(state.pick),
   menu: () => go("menu"),
   cart: () => go("cart"),
   profile: async () => { if (state.user) await loadOrders().catch(() => {}); go("profile"); },
@@ -433,7 +362,6 @@ const actions = {
   spin: (b) => busy(b, spin),
   again: () => { state.table ||= state.order.table; go("menu"); },
   paynow: (b) => busy(b, payNow),
-  print: () => window.print(),
   logout: async () => {
     try { await call("logout", {}); } catch (e) { return toast(e.message); }
     Object.assign(state, { user: null, order: null, orders: [], login: null, draft: null, next: "", table: 0 });
@@ -445,9 +373,8 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-act],[data-qty],[data-table],[data-jump]");
   if (t?.dataset.qty) changeQty(t.dataset.id, Number(t.dataset.qty));
   else if (t?.dataset.table) {
-    state.pick = Number(t.dataset.table);
     $$(".table").forEach((b) => b.classList.toggle("picked", b === t));
-    setTimeout(() => { if (state.view === "tables" && t.isConnected) go("scan"); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 420);
+    setTimeout(() => { if (state.view === "tables" && t.isConnected) openTable(Number(t.dataset.table)); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 420);
   } else if (t?.dataset.jump) { e.preventDefault(); document.getElementById(t.dataset.jump).scrollIntoView(); }
   else if (t) {
     if (t.tagName === "A") { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); }
@@ -469,7 +396,7 @@ function readTable() {
 /* the table picked earlier in this tab, so the cart still knows it after a visit to the home page */
 function remember(n) { try { sessionStorage.setItem("kaapi-table", n); } catch {} }
 function remembered() { try { const n = Number(sessionStorage.getItem("kaapi-table")); return n >= 1 && n <= TABLES ? n : 0; } catch { return 0; } }
-const HASH = { cart: "cart", profile: "profile", tables: "tables", scan: "tables", status: "order" };
+const HASH = { cart: "cart", profile: "profile", tables: "tables", status: "order" };
 const fromHash = () => ["cart", "profile", "tables", "status"].find((v) => location.hash === "#" + HASH[v]);
 async function start() {
   readTable();

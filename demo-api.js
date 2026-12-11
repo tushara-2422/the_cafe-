@@ -20,7 +20,7 @@ export function demoApi(path, body, headers) {
   const needUser = () => u || fail(401, "Please log in again.");
 
   switch (path + (body ? " post" : "")) {
-    case "config": return { base: new URL(".", location.href).href.replace(/\/$/, ""), demoOtp: true, demoPay: true };
+    case "config": return { demoOtp: true, demoPay: true };
     case "me": return { user: u ? me() : null };
     case "otp post": {
       const name = String(body.name || "").trim().slice(0, 40), phone = readPhone(body.phone);

@@ -1,7 +1,6 @@
 /* Kaapi ordering API. Plain Node, no framework. See .env.example for the keys. */
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { networkInterfaces } from "node:os";
 import { dirname, resolve } from "node:path";
 import { MENU, TABLES, STARS_NEEDED, STAR_MIN_ORDER, SPIN_MIN_ORDER, PRIZES, discountFor } from "../menu-data.js";
 
@@ -13,13 +12,6 @@ const sha = (s) => createHash("sha256").update(s).digest("hex");
 const same = (a, b) => timingSafeEqual(Buffer.from(sha(String(a))), Buffer.from(sha(String(b))));
 const monthNow = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).slice(0, 7);
 class Fail extends Error { constructor(status, msg) { super(msg); this.status = status; } }
-
-function lanAddress() {
-  const all = Object.entries(networkInterfaces())
-    .filter(([name]) => !/virtual|vethernet|wsl|docker|vmware|loopback/i.test(name))
-    .flatMap(([, list]) => list).filter((n) => n.family === "IPv4" && !n.internal && !n.address.startsWith("169.254."));
-  return (all.find((n) => /^192\.168\./.test(n.address)) || all[0])?.address;
-}
 
 export function createApi({ dev = false } = {}) {
   if (existsSync(".env")) process.loadEnvFile(".env");
@@ -116,16 +108,7 @@ export function createApi({ dev = false } = {}) {
   }
 
   const routes = {
-    "GET /api/config": (req) => {
-      const host = req.headers.host || "localhost", [name, port] = host.split(":");
-      let base = env.PUBLIC_URL?.replace(/\/$/, "");
-      if (!base) {
-        const proto = req.headers["x-forwarded-proto"] === "https" ? "https" : "http";
-        const local = /^(localhost|127\.)/.test(name);
-        base = `${proto}://${local ? `${lanAddress() || name}${port ? ":" + port : ""}` : host}`;
-      }
-      return { base, demoOtp: !whatsapp && allowDemo, demoPay: !razorpay && allowDemo };
-    },
+    "GET /api/config": () => ({ demoOtp: !whatsapp && allowDemo, demoPay: !razorpay && allowDemo }),
 
     "GET /api/me": (req) => { const u = currentUser(req); return { user: u ? publicUser(u) : null }; },
 
