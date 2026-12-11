@@ -1,0 +1,18 @@
+/* Cart count and profile initial in the navbar, on every page. */
+export function paintCart(cart) {
+  const n = Object.values(cart).reduce((s, q) => s + q, 0);
+  const badge = document.querySelector("#cartCount"), link = document.querySelector("#cartLink");
+  badge.textContent = n > 99 ? "99+" : n;
+  badge.hidden = !n;
+  link.setAttribute("aria-label", n ? `Cart, ${n} ${n === 1 ? "item" : "items"}` : "Cart, empty");
+}
+export function paintProfile(user) {
+  const link = document.querySelector("#profileLink");
+  link.classList.toggle("in", Boolean(user));
+  link.querySelector("b").textContent = user ? [...user.name][0].toUpperCase() : "";
+  link.setAttribute("aria-label", user ? `Your profile, ${user.name}` : "Log in or see your profile");
+}
+/* "Add", or − 1 + once the item is in the cart */
+export const buyButton = (m, qty) => qty
+  ? `<div class="qty" role="group" aria-label="${m.name}"><button data-qty="-1" data-id="${m.id}" aria-label="One less ${m.name}">−</button><b aria-live="polite">${qty}</b><button data-qty="1" data-id="${m.id}" aria-label="One more ${m.name}">+</button></div>`
+  : `<button class="qty qty--add" data-qty="1" data-id="${m.id}" aria-label="Add ${m.name}">Add</button>`;

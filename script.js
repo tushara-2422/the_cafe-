@@ -1,3 +1,7 @@
+import { MENU, CATEGORIES, POPULAR, getCart, saveCart } from "./menu-data.js";
+import { api } from "./api-client.js";
+import { paintCart, paintProfile, buyButton } from "./header.js";
+
 /* ================= Helpers ================= */
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -6,56 +10,23 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ================= Popular drinks ================= */
-const DRINKS = {
-  coffee: [
-    { name: "Latte", desc: "Soft, creamy, double shot", price: "220", size: "350 ml", img: "latte-top.jpg" },
-    { name: "Cappuccino", desc: "Velvety foam, cocoa notes", price: "200", size: "250 ml", img: "insta-8.jpg" },
-    { name: "Flat White", desc: "Ristretto with silky milk", price: "230", size: "200 ml", img: "latte-art.jpg" },
-    { name: "Americano", desc: "Bright, clean, long black", price: "170", size: "300 ml", img: "insta-10.jpg" },
-  ],
-  tea: [
-    { name: "Matcha Latte", desc: "Ceremonial matcha, oat milk", price: "280", size: "350 ml", img: "g-matcha.jpg" },
-    { name: "Iced Matcha", desc: "Whisked to order, over ice", price: "290", size: "400 ml", img: "t-matcha.jpg" },
-    { name: "Earl Grey", desc: "Bergamot black tea", price: "160", size: "400 ml", img: "t-earl.jpg" },
-    { name: "Chamomile", desc: "Calm, floral, caffeine free", price: "160", size: "400 ml", img: "t-chamomile.jpg" },
-  ],
-  cold: [
-    { name: "Iced Latte", desc: "Espresso, milk, lots of ice", price: "240", size: "400 ml", img: "p-iced.jpg" },
-    { name: "Cold Brew", desc: "Steeped for 18 hours", price: "250", size: "350 ml", img: "cold-brew.jpg" },
-    { name: "Iced Americano", desc: "Crisp, bold, refreshing", price: "190", size: "400 ml", img: "sip.jpg" },
-    { name: "Affogato", desc: "Vanilla gelato, hot espresso", price: "300", size: "1 scoop", img: "i-affogato.jpg" },
-  ],
-};
+let user = null; // the logged-in customer, once we know
 const drinksGrid = $("#drinksGrid");
-const tabs = $$(".tab"), tabPill = $(".tabs__pill");
-function renderDrinks(cat) {
-  drinksGrid.innerHTML = DRINKS[cat].map((d, i) => `
-    <article class="dcard" style="--i:${i}">
+const drinkCard = (d, i) => `
+    <article class="dcard" style="--i:${i % 4}">
       <div class="dcard__img">
-        <img src="images/${d.img}" alt="${d.name}" loading="lazy" />
+        <img src="images/${d.img}" alt="" loading="lazy" />
       </div>
       <h3>${d.name}</h3>
-      <p>${d.desc}</p>
+      ${d.desc ? `<p>${d.desc}</p>` : ""}
       <div class="dcard__foot">
-        <div><b>₹${d.price}</b><small>${d.size}</small></div>
-        <button class="dcard__add" data-add="${d.name}" aria-label="Add ${d.name} to order"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button>
+        <div><b>₹${d.price}</b></div>
+        <div class="buy" data-buy="${d.id}">${buyButton(d, user && getCart()[d.id])}</div>
       </div>
-    </article>`).join("");
-}
-function movePill(tab) {
-  tabPill.style.width = `${tab.offsetWidth}px`;
-  tabPill.style.transform = `translateX(${tab.offsetLeft}px)`;
-}
-tabs.forEach((tab) => tab.addEventListener("click", () => {
-  if (tab.getAttribute("aria-selected") === "true") return;
-  tabs.forEach((t) => t.setAttribute("aria-selected", t === tab));
-  movePill(tab);
-  renderDrinks(tab.dataset.cat);
-}));
-renderDrinks("coffee");
-movePill(tabs[0]);
-addEventListener("resize", () => movePill($(".tab[aria-selected='true']")));
-document.fonts && document.fonts.ready.then(() => movePill($(".tab[aria-selected='true']")));
+    </article>`;
+drinksGrid.innerHTML = POPULAR.map((id) => MENU.find((m) => m.id === id)).map(drinkCard).join("");
+/* Category circles: the menu page opens at that part, after login and table */
+$("#catsGrid").innerHTML = CATEGORIES.map(([id, label, photo]) => `<a class="cat-pick" href="orders.html?cat=${id}"><img src="images/menu/${photo}.jpg" alt="" loading="lazy" /><span>${label}</span></a>`).join("");
 
 /* ================= Cart & likes ================= */
 const toastEl = $("#toast");
@@ -66,16 +37,40 @@ function toast(msg) {
   clearTimeout(toastT);
   toastT = setTimeout(() => toastEl.classList.remove("show"), 2400);
 }
-function pop(el) {
-  el.classList.remove("pop");
-  void el.offsetWidth;
-  el.classList.add("pop");
+let customer;
+/* Add buttons; a logged-in customer sees − 1 + for anything already in the cart */
+function paintBuy(id) {
+  const cart = getCart();
+  $$(id ? `[data-buy="${id}"]` : "[data-buy]").forEach((box) => {
+    box.innerHTML = buyButton(MENU.find((m) => m.id === box.dataset.buy), user && cart[box.dataset.buy]);
+  });
+  paintCart(cart);
 }
-document.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-add]");
+function readCustomer() {
+  paintBuy();
+  customer = api("me").then((r) => r.user).catch(() => null);
+  customer.then((u) => { user = u; paintProfile(u); paintBuy(); });
+}
+readCustomer();
+addEventListener("pageshow", (e) => { if (e.persisted) readCustomer(); });
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-qty]");
   if (!b) return;
-  pop(b);
-  toast(`${b.dataset.add} added to your order`);
+  const { id } = b.dataset, by = Number(b.dataset.qty);
+  const loggedIn = await customer, cart = getCart();
+  if (!loggedIn) {
+    // login, then table, then the menu, with this item waiting in the cart
+    cart[id] ||= 1;
+    saveCart(cart);
+    location.href = "orders.html";
+    return;
+  }
+  const q = Math.min(Math.max((cart[id] || 0) + by, 0), 20);
+  if (q) cart[id] = q; else delete cart[id];
+  saveCart(cart);
+  paintBuy(id);
+  const box = $(`[data-buy="${id}"]`);
+  (box.querySelector(`[data-qty="${by}"]`) || box.querySelector("button")).focus({ preventScroll: true });
 });
 $("#subForm").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -156,7 +151,7 @@ const io = new IntersectionObserver((entries) => entries.forEach((e) => {
   if (!e.isIntersecting) return;
   e.target.classList.add("in");
   io.unobserve(e.target);
-}), { threshold: 0.08 });
+}), { rootMargin: "0px 0px -60px" });
 $$("[data-reveal]").forEach((el) => io.observe(el));
 
 /* ================= Opening: the bean splits ================= */
@@ -195,7 +190,9 @@ function finishIntro() {
   document.body.classList.add("intro-done");
 }
 async function runIntro() {
-  if (reduceMotion) { intro.remove(); finishIntro(); return; }
+  if (reduceMotion || location.hash) { // coming back to a section: skip the opening
+    intro.remove(); finishIntro(); return;
+  }
   tearEdge();
   const bar = $("#introBar").animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
     { duration: 1400, easing: "cubic-bezier(.6,0,.2,1)", fill: "forwards" }).finished;

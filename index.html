@@ -60,14 +60,18 @@
       <nav class="nav" id="nav" aria-label="Main">
         <span class="nav__ind" aria-hidden="true"></span>
         <a href="#about">About</a>
-        <a href="#drinks">Menu</a>
         <a href="#bakery">Bakery</a>
         <a href="#beans">Beans</a>
+        <a href="orders.html">Menu</a>
         <a href="#contact">Contacts</a>
-        <a href="#contact" class="btn btn--orange btn--sm nav__cta">Book a table</a>
+        <a href="orders.html#tables" class="btn btn--orange btn--sm nav__cta">Book a table</a>
       </nav>
-      <a href="#contact" class="btn btn--orange btn--sm header__cta"><span>Book a table</span></a>
-      <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+      <div class="header__end">
+        <a class="icon-btn" id="cartLink" href="orders.html#cart" data-act="cart" aria-label="Cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l1 11.5h-15z"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/></svg><span class="icon-btn__n" id="cartCount" hidden></span></a>
+        <a class="icon-btn" id="profileLink" href="orders.html#profile" data-act="profile" aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20c.6-4 3.4-6 7.2-6s6.600 2 7.200 6"/></svg><b aria-hidden="true"></b></a>
+        <a href="orders.html#tables" class="btn btn--orange btn--sm header__cta"><span>Book a table</span></a>
+        <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+      </div>
     </header>
 
     <!-- ================= Hero ================= -->
@@ -86,7 +90,7 @@
         </h1>
         <p class="hero__lead">Small-batch beans roasted every morning and poured with care. The kind of cup worth slowing down for.</p>
         <div class="hero__actions">
-          <a href="#drinks" class="btn btn--orange">Order now</a>
+          <a href="orders.html" class="btn btn--orange">Order now</a>
         </div>
       </div>
       <div class="stage" aria-hidden="true">
@@ -121,20 +125,20 @@
     </section>
 
     <!-- ================= Popular drinks ================= -->
+    <section class="cats" id="categories" aria-labelledby="catsTitle" data-reveal>
+      <h2 id="catsTitle">Pick your craving</h2>
+      <div class="cats__grid" id="catsGrid"></div>
+    </section>
+
     <section class="drinks" id="drinks">
       <div class="drinks__head" data-reveal>
         <div>
           <h2>Popular drinks</h2>
-          <p>Classics and signature drinks for every taste - all made with beans roasted this week.</p>
+          <p>Everything is eggless, and our breads are baked in house.</p>
         </div>
-        <div class="tabs" role="tablist" aria-label="Drink categories">
-          <span class="tabs__pill" aria-hidden="true"></span>
-          <button class="tab" role="tab" aria-selected="true" aria-controls="drinksGrid" data-cat="coffee">Coffee</button>
-          <button class="tab" role="tab" aria-selected="false" aria-controls="drinksGrid" data-cat="tea">Matcha &amp; tea</button>
-          <button class="tab" role="tab" aria-selected="false" aria-controls="drinksGrid" data-cat="cold">Cold drinks</button>
-        </div>
+        <a class="btn btn--cream" href="orders.html">View menu</a>
       </div>
-      <div class="drinks__grid" id="drinksGrid" role="tabpanel" data-reveal></div>
+      <div class="drinks__grid" id="drinksGrid" data-reveal></div>
     </section>
 
     <!-- ================= Recommended ================= -->
@@ -142,19 +146,19 @@
       <h2 class="divider"><span>We recommend</span></h2>
       <div class="recs__grid">
         <article class="rec" data-reveal>
-          <img src="images/g-almond.jpg" alt="Almond croissants dusted with sugar" loading="lazy" />
-          <div class="rec__body"><h3>Almond<br />croissant</h3><p>Crisp outside, tender inside.</p><b>₹180</b></div>
-          <button class="rec__add" data-add="Almond croissant" aria-label="Add Almond croissant to order"><svg><use href="#i-plus" /></svg></button>
+          <img src="images/menu/mediterranean-croissant.jpg" alt="Filled croissant with salad and sauce" loading="lazy" />
+          <div class="rec__body"><h3>Mediterranean<br />croissant</h3><p>From our breakfast menu.</p><b>₹190</b></div>
+          <div class="buy rec__buy" data-buy="mediterranean-croissant"></div>
         </article>
         <article class="rec" data-reveal>
-          <img src="images/g-cheese.jpg" alt="Slice of cheesecake with blueberries" loading="lazy" />
-          <div class="rec__body"><h3>Berry<br />cheesecake</h3><p>Silky, with seasonal berries.</p><b>₹260</b></div>
-          <button class="rec__add" data-add="Berry cheesecake" aria-label="Add Berry cheesecake to order"><svg><use href="#i-plus" /></svg></button>
+          <img src="images/menu/strawberry-cheesecake.jpg" alt="Strawberry cheesecake" loading="lazy" />
+          <div class="rec__body"><h3>Strawberry<br />cheesecake</h3><p>Creamy and eggless.</p><b>₹235</b></div>
+          <div class="buy rec__buy" data-buy="strawberry-cheesecake"></div>
         </article>
         <article class="rec" data-reveal>
-          <img src="images/g-cookie.jpg" alt="Stack of chocolate chip cookies" loading="lazy" />
-          <div class="rec__body"><h3>Chocolate<br />cookies</h3><p>Warm, soft and very chocolatey.</p><b>₹140</b></div>
-          <button class="rec__add" data-add="Chocolate cookies" aria-label="Add Chocolate cookies to order"><svg><use href="#i-plus" /></svg></button>
+          <img src="images/menu/double-chocolate-cookie-with-ice-cream.jpg" alt="Chocolate cookies" loading="lazy" />
+          <div class="rec__body"><h3>Double chocolate<br />cookie</h3><p>Served with ice cream.</p><b>₹225</b></div>
+          <div class="buy rec__buy" data-buy="double-chocolate-cookie-with-ice-cream"></div>
         </article>
       </div>
     </section>
@@ -238,23 +242,33 @@
       </div>
     </section>
 
+    <!-- ================= Location ================= -->
+    <section class="place" id="location" data-reveal>
+      <div class="place__copy">
+        <h2>Find us in Narayana Nagar</h2>
+        <p>82, 2nd Cross, 1st Block, off Swamy Vivekananda Road, near Konanakunte Cross, Bengaluru 560062</p>
+        <a href="https://maps.app.goo.gl/WkQ632rBfVDWKiFC6" class="btn btn--green" target="_blank" rel="noopener">Open in Google Maps</a>
+      </div>
+      <iframe class="place__map" title="Map showing the café in Narayana Nagar, Bengaluru" src="https://www.google.com/maps?q=Cafe+Social+Crust,+Narayana+Nagar,+Bengaluru&ll=12.8815245,77.550778&z=16&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+    </section>
+
     <!-- ================= Footer ================= -->
     <footer class="footer" id="contact">
       <svg class="footer__wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V30C200 0 380 0 600 22s420 30 600 0v38z" /></svg>
       <div class="footer__top">
-        <div class="visit">
-          <h4>Visit us</h4>
-          <ul class="visit__list">
-            <li><span class="visit__ic"><svg><use href="#i-pin" /></svg></span><span><b>Address</b>214 Maple Avenue,<br />Saint Paul, MN</span></li>
-            <li><span class="visit__ic"><svg><use href="#i-phone" /></svg></span><span><b>Call us</b><a href="tel:+16515550142">+1 (651) 555-0142</a></span></li>
-          </ul>
-        </div>
         <div class="footer__brand">
           <a href="#home" class="logo" aria-label="Kaapi home">
             <span class="badge badge--logo"><svg class="cup-logo" viewBox="0 0 32 32" aria-hidden="true"><g class="cup-logo__steam"><path pathLength="10" d="M12.6 10.4c-1.5-1.7 1.5-3.1 0-5" /><path pathLength="10" d="M16.2 9.6c-1.5-1.7 1.5-3.1 0-5" /><path pathLength="10" d="M19.8 10.4c-1.5-1.7 1.5-3.1 0-5" /></g><g class="cup-logo__cup"><path class="cup-logo__handle" d="M23.6 15h1.5a2.7 2.7 0 0 1 0 5.4h-2.4" /><path class="cup-logo__body" d="M7.6 13.2h16.4v4.4a6.6 6.6 0 0 1-6.6 6.6h-3.2a6.6 6.6 0 0 1-6.6-6.6Z" /><ellipse class="cup-logo__coffee" cx="15.8" cy="13.4" rx="7.2" ry="1.2" /><path class="cup-logo__heart" d="M15.8 21.4l-2.3-2.2a1.45 1.45 0 0 1 2.3-1.9 1.45 1.45 0 0 1 2.3 1.9Z" /></g><path class="cup-logo__saucer" d="M5.8 27.2h20.4" /></svg></span>
             <span class="logo__text"><b>Kaapi</b></span>
           </a>
           <p>Freshly roasted beans, morning bakes and a calm corner in the heart of the city. Come for a cup, stay for a chapter.</p>
+          <div class="visit">
+            <h4>Visit us</h4>
+            <ul class="visit__list">
+              <li><span><b>Address</b><a href="https://maps.app.goo.gl/WkQ632rBfVDWKiFC6" target="_blank" rel="noopener">82, 2nd Cross, 1st Block,<br />Narayana Nagar, Bengaluru 560062</a></span></li>
+              <li><span><b>Call us</b><a href="tel:+918792854522">+91 87928 54522</a></span></li>
+            </ul>
+          </div>
         </div>
         <nav class="footer__col" aria-label="Menu">
           <h4>Menu</h4>
@@ -269,6 +283,7 @@
           <a href="#beans">Our roastery</a>
           <a href="#club">Kaapi Club</a>
           <a href="#">Careers</a>
+          <a href="credits.html">Photo credits</a>
         </nav>
       </div>
       <div class="footer__mark" aria-hidden="true">Kaapi</div>

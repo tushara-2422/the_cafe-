@@ -1,0 +1,231 @@
+/* The café's menu: one list of items and prices, used by the home page, the Orders page and the server.
+   Each item is [name, price in rupees, optional note]. Its photo is public/images/menu/<name-in-lowercase-with-dashes>.jpg */
+const list = (cat, rows) => rows.map(([name, price, desc = ""]) => {
+  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  return { id, cat, name, desc, price, img: `menu/${id}.jpg` };
+});
+const CHEF = "Chef special", SLOW = "Takes about 20 minutes";
+/* [id, name, the item whose photo stands for it on the home page] */
+export const CATEGORIES = [
+  ["hot-coffee", "Hot coffee", "latte"],
+  ["iced-coffee", "Iced coffee", "social-crust-ice-latte"],
+  ["frappes", "Frappes", "classic-frappe"],
+  ["matcha", "Matcha", "classic-matcha"],
+  ["shakes", "Shakes", "strawberry-milk-shake"],
+  ["mocktails", "Mocktails", "strawberry-and-watermelon-gatorade"],
+  ["tea", "Tea and hot drinks", "lemon-iced-tea"],
+  ["breakfast", "Breakfast", "mediterranean-croissant"],
+  ["soups-salads", "Soups and salads", "spinach-walnut-salad"],
+  ["appetizers", "Appetizers", "onion-rings"],
+  ["sandwiches", "Sandwiches and toasts", "peri-peri-paneer-panini"],
+  ["burgers", "Burgers", "pull-me-up-veg-burger"],
+  ["pide", "Pide", "margherita-pide"],
+  ["pasta", "Pasta", "pesto-pasta"],
+  ["mains", "Rice bowls and mains", "mongolian-rice-bowl"],
+  ["desserts", "Desserts", "strawberry-cheesecake"],
+  ["breads", "Breads to take away", "sourdough-bread"],
+  ["add-ons", "Add-ons", "ice-cream"],
+];
+export const MENU = [
+  ...list("hot-coffee", [
+    ["Espresso", 140],
+    ["Americano", 190],
+    ["Cappuccino", 190],
+    ["Latte", 200],
+    ["Irish Coffee", 210],
+    ["Spanish Latte", 220, CHEF],
+    ["Vanilla Latte", 220],
+    ["Hot Mocha", 230],
+    ["Coconut Jaggery Latte", 225, CHEF],
+    ["Caramel Cinnamon Latte", 195, CHEF],
+    ["Chococcino", 245],
+    ["Pour-Over Coffee", 220],
+  ]),
+  ...list("iced-coffee", [
+    ["Iced Americano", 190],
+    ["Ice Cappuccino", 215],
+    ["Ice Latte", 200],
+    ["Iced Mocha", 220],
+    ["Spanish Ice Latte", 230, CHEF],
+    ["Social Crust Ice Latte", 260, CHEF],
+    ["Vanilla Ice Latte", 225],
+    ["Coconut Jaggery Ice Latte", 240, CHEF],
+    ["Vietnamese Coffee", 225],
+    ["Cold Coffee Milk Shake", 240],
+    ["Pistachio Affogato", 245, CHEF],
+    ["Hazelnut Affogato", 245, CHEF],
+    ["Chocolate Affogato", 245, CHEF],
+  ]),
+  ...list("frappes", [
+    ["Classic Frappe", 230],
+    ["Hazelnut Frappe", 255],
+    ["Vanilla Frappe", 255],
+    ["Coffee Gola", 260, CHEF],
+    ["Brownie Frappe", 260],
+    ["Belgian Choco Frappe", 270],
+  ]),
+  ...list("matcha", [
+    ["Classic Matcha", 245],
+    ["Matcha Mango", 265],
+    ["Strawberry Matcha", 265],
+    ["Vanilla Matcha", 265],
+  ]),
+  ...list("shakes", [
+    ["Crunchy Biscoff", 255, CHEF],
+    ["Caramel Butterscotch", 255],
+    ["Death by Chocolate Brownie", 255, CHEF],
+    ["Oreo Cookie Blast", 255],
+    ["Vanilla Milk Shake", 230],
+    ["Strawberry Milk Shake", 240],
+  ]),
+  ...list("mocktails", [
+    ["Guava Zing", 225, CHEF],
+    ["Passion Fruit Mojito", 225],
+    ["Spicy Watermelon Chiller", 225, CHEF],
+    ["Strawberry and Watermelon Gatorade", 225, CHEF],
+    ["Fresh Lime Soda", 160],
+    ["Green Apple Mojito", 200],
+    ["Watermelon Mojito", 200],
+    ["Virgin Mint Mojito", 200],
+    ["Orange Fruit Punch", 225],
+    ["Peach Lemonade", 200],
+    ["Strawberry Blush", 200],
+    ["Kiwi Lemonade", 200],
+  ]),
+  ...list("tea", [
+    ["Turmeric Ginger Herbal Tea", 120],
+    ["Green Tea", 110],
+    ["Ginger Honey Lemon Tea", 125, CHEF],
+    ["Lemon Iced Tea", 225],
+    ["Peach Iced Tea", 225],
+    ["Hibiscus Iced Tea", 225],
+    ["Belgian Hot Chocolate", 245, CHEF],
+    ["Golden Milk", 200],
+  ]),
+  ...list("breakfast", [
+    ["Mediterranean Croissant", 190],
+    ["Greek Caress Croissant", 210],
+    ["Eggless Omelette", 150],
+    ["Bread Sandwich Omelette", 175],
+    ["Hash Brown", 180],
+    ["Pancake", 190],
+    ["Waffle", 180],
+    ["Breakfast Churros", 220],
+    ["Dragon Smoothie Bowl", 180],
+    ["Tropical Sunshine Bowl", 170],
+  ]),
+  ...list("soups-salads", [
+    ["Mushroom Cappuccino", 195, CHEF],
+    ["Tomato Basil Soup", 185],
+    ["Curried Broccoli Soup", 185],
+    ["Italian Garlic Soup with Croutons", 175, CHEF],
+    ["Spinach Walnut Salad", 245],
+    ["Greek Salad", 245],
+    ["Steamed Broccoli Style Veggies", 315],
+  ]),
+  ...list("appetizers", [
+    ["Onion Rings", 215],
+    ["Classic French Fries", 205],
+    ["Peri Peri French Fries", 215],
+    ["Cheesy French Fries", 235],
+    ["Cheesy Garlic Bread", 245],
+    ["Roasted Mushroom Cheese Garlic Bread", 265, CHEF],
+    ["Stuffed Mushroom Cheese", 275, CHEF],
+    ["Cajun Potato Bravas", 245],
+    ["Cajun Broccoli Crispy", 275, CHEF],
+    ["Jalapeno Cheese Balls", 255],
+    ["Corn Ribs with Sriracha Sauce", 255],
+    ["Loaded Nachos with Salsa and Sour Cream", 275],
+  ]),
+  ...list("sandwiches", [
+    ["Vegetable Panini", 255],
+    ["Mexican Fajita Vegetable Panini", 275, CHEF],
+    ["Peri Peri Paneer Panini", 285],
+    ["Beetroot Hummus Spicy Vegetable Toast", 255, CHEF],
+    ["Spinach Corn Mushroom Toast", 245],
+    ["Gochujang Sando", 245],
+    ["Pesto Sando", 225],
+  ]),
+  ...list("burgers", [
+    ["Chipotle Spicy Burger", 255],
+    ["Pull-Me-Up Veg Burger", 215, CHEF],
+    ["Classic Veg Burger", 235],
+    ["Romesco Quorn Burger", 245, CHEF],
+    ["Korean Cheese Garlic Bun", 175],
+  ]),
+  ...list("pide", [
+    ["Broccoli and Spinach Pide", 345],
+    ["Margherita Pide", 335],
+    ["Turkish Basil Pesto Paneer Pide", 365, CHEF],
+    ["Exotic Vegetable Pide", 335],
+    ["Desi Paneer Tikka Pide", 345],
+  ]),
+  ...list("pasta", [
+    ["Penne Alfredo", 295],
+    ["Penne Arrabbiata", 285],
+    ["Cannelloni Pasta", 295],
+    ["Mac and Cheese", 285],
+    ["Pink Sauce Pasta", 295, CHEF],
+    ["Pesto Pasta", 295],
+  ]),
+  ...list("mains", [
+    ["Mongolian Rice Bowl", 265, CHEF],
+    ["Creamy Butter Garlic Mushroom Rice Bowl", 265],
+    ["Creamy Masala Broccoli Herb Rice Bowl", 255],
+    ["El Rancho Paneer with Mexican Rice", 285],
+    ["Melanzane Parmigiana", 285, CHEF],
+  ]),
+  ...list("desserts", [
+    ["Double Chocolate Cookie with Ice Cream", 225],
+    ["French Toast with Caramelised Banana", 225, SLOW],
+    ["Classic Tres Leches", 235],
+    ["Churros", 225, SLOW],
+    ["Biscoff Cheesecake", 235],
+    ["Dream Cake", 125],
+    ["French Entremet of the Day", 245, CHEF],
+    ["Strawberry Cheesecake", 235],
+    ["Doughnut", 100],
+    ["Bombolone", 125],
+    ["Cookie of the Day", 75],
+  ]),
+  ...list("breads", [
+    ["Focaccia", 85],
+    ["Sourdough Bread", 180],
+    ["Whole Wheat Bread", 120],
+  ]),
+  ...list("add-ons", [
+    ["Whipped Cream for Drinks", 35],
+    ["Whipped Cream for Desserts", 30],
+    ["Ice Cream", 50],
+    ["Extra Veggies", 30],
+    ["Extra Cheese", 30],
+  ]),
+];
+/* The four shown first on the home page, before "View all" */
+export const POPULAR = ["spanish-latte", "social-crust-ice-latte", "classic-matcha", "hazelnut-frappe"];
+
+/* Café rules: change them here. */
+export const TABLES = 10;
+export const STARS_NEEDED = 6;     // orders in one calendar month
+export const STAR_MIN_ORDER = 199; // rupees paid for an order to earn a star
+export const REWARD_PERCENT = 50;
+
+/* Offers on the size of one order, in rupees before any discount */
+export const OFFERS = [[1000, 5], [2000, 10]]; // [spend at least, percent off]
+export const SPIN_MIN_ORDER = 4000;            // one spin of the wheel per order this big
+export const PRIZES = ["Cookie", "Churros", "Doughnut", "Ice cream", "Cheesecake", "Bombolone", "French fries", "Tres leches"]; // every spin wins one of these
+/* A star reward beats the order offers; the two are never added together */
+export function discountFor(subtotal, rewards) {
+  const usedReward = rewards > 0;
+  const percent = usedReward ? REWARD_PERCENT : OFFERS.reduce((best, [min, off]) => (subtotal >= min ? off : best), 0);
+  return { percent, usedReward, discount: Math.floor(subtotal * percent / 100) };
+}
+
+/* Basket, shared between the home page and the menu page */
+export const getCart = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem("kaapi-cart")) || {};
+    return Object.fromEntries(Object.entries(saved).filter(([id, q]) => MENU.some((m) => m.id === id) && Number.isInteger(q) && q > 0 && q <= 20));
+  } catch { return {}; }
+};
+export const saveCart = (cart) => { try { localStorage.setItem("kaapi-cart", JSON.stringify(cart)); } catch {} };
