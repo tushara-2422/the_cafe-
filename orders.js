@@ -1,6 +1,6 @@
 import { api } from "./api-client.js";
 import { paintCart, paintProfile, buyButton } from "./header.js";
-import { MENU, CATEGORIES, addOnsFor, findItem, TABLES, STARS_NEEDED, STAR_MIN_ORDER, REWARD_PERCENT, OFFERS, SPIN_MIN_ORDER, PRIZES, discountFor, getCart, saveCart } from "./menu-data.js";
+import { MENU, CATEGORIES, addOnsFor, findItem, TABLES, STARS_NEEDED, STAR_MIN_ORDER, REWARD_PERCENT, OFFERS, SPIN_MIN_ORDER, PRIZES, PRIZE_PHOTOS, discountFor, getCart, saveCart } from "./menu-data.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -68,20 +68,64 @@ const billRows = (t) => `
   ${t.discount ? `<div class="bill__row bill__row--off"><span>${t.usedReward === false ? `${t.percent}% off` : `Star reward (${REWARD_PERCENT}% off)`}</span><span>−${rs(t.discount)}</span></div>` : ""}
   <div class="bill__row bill__row--sum"><span>Total</span><span>${rs(t.total)}</span></div>`;
 
+/* the bill for a placed order, laid out like a printed till receipt; add-ons sit under their dish */
+let printed = "";
+function billSlip(o) {
+  const when = new Date(o.placedAt), num = (n) => Number(n).toLocaleString("en-IN");
+  const date = when.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).replace(/ /g, "-");
+  const time = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const rows = o.items.map((i) => {
+    const extra = String(i.id).includes("~");
+    return `<div class="till__row${extra ? " till__row--extra" : ""}"><span>${extra ? "+ " + esc(i.name.replace(/ for .*/, "")) : esc(i.name)}</span><span>${i.qty}</span><span>${num(i.price * i.qty)}</span></div>`;
+  }).join("");
+  const off = o.usedReward ? `Star reward ${REWARD_PERCENT}%` : `Offer ${o.percent}% off`;
+  const count = o.items.filter((i) => !String(i.id).includes("~")).reduce((s, i) => s + i.qty, 0);
+  const print = printed !== o.id; printed = o.id; // it prints out once, not every time the page updates
+  return `<section class="slip${print ? " slip--print" : ""}"><div class="slip__paper"><div class="receipt till">
+    <i class="till__rule till__rule--double"></i><p class="till__title">TABLE</p><i class="till__rule till__rule--double"></i>
+    <p class="till__sub">BILL</p>
+    <div class="till__pair"><span>Date: ${date}</span><span>Time: ${time}</span></div>
+    <div class="till__pair"><span>Bill No: ${o.number}</span><span>kot: #${o.number}</span></div>
+    <p class="till__table">Table No: T${o.table}</p>
+    <i class="till__rule"></i>
+    <div class="till__row till__row--head"><span>Item</span><span>Qty</span><span>Amt</span></div>
+    <i class="till__rule"></i>
+    ${rows}
+    <div class="till__row till__row--count"><span>Items: ${count}</span><span></span><span></span></div>
+    <i class="till__rule"></i>
+    <div class="till__row till__row--sum"><span>Subtotal</span><span></span><span>${num(o.subtotal)}</span></div>
+    ${o.discount ? `<div class="till__row till__row--sum"><span>${off}</span><span></span><span>-${num(o.discount)}</span></div>` : ""}
+    <i class="till__rule till__rule--double"></i>
+    <div class="till__row till__total"><span>TOTAL</span><span></span><span>Rs ${num(o.total)}</span></div>
+    <i class="till__rule till__rule--double"></i>  </div></div></section>`;
+}
 const NOW = { placed: "Order placed", preparing: "Being prepared", ready: "Ready" };
 const trackBar = (o = state.order) => o?.spin && !o.prize ? `<button class="track" data-act="track"><span>Order #${o.number}: <b>you have a spin waiting</b></span><b>Spin now</b></button>` : o && NOW[o.status] ? `<button class="track" data-act="track"><span>Order #${o.number}: <b>${NOW[o.status]}</b></span><b>Track it</b></button>` : "";
 
 /* the café tables; the second picture, with the chairs pulled out and coffee served, shows on hover */
 const tableArt = (n) => { const kind = (n - 1) % 2 ? "tan" : "green"; return `<span class="room"><img src="images/tables/table-${kind}.webp" alt="" /><img class="room__open" src="images/tables/table-${kind}-open.webp" alt="" /><b>${n}</b></span><span class="table__name">Table ${n}</span>`; };
 
-/* the treat wheel */
+/* the treat wheel: seven slices, each with its treat's name along it */
 const SLICE = 360 / PRIZES.length;
-const point = (deg) => { const a = (deg - 90) * Math.PI / 180; return `${(96 * Math.cos(a)).toFixed(2)} ${(96 * Math.sin(a)).toFixed(2)}`; };
-const wheel = () => `<div class="wheel"><svg viewBox="-100 -100 200 200" aria-hidden="true"><g id="wheelTurn">${PRIZES.map((p, i) => `<path class="slice slice--${i % 4}" d="M0 0L${point((i - .5) * SLICE)}A96 96 0 0 1 ${point((i + .5) * SLICE)}Z" /><text class="slice-t slice-t--${i % 4}" transform="rotate(${i * SLICE - 90})" x="80" text-anchor="end" dominant-baseline="central">${p}</text>`).join("")}</g><circle class="wheel__hub" r="13" /></svg><i></i></div>`;
+const at = (r, deg) => { const a = (deg - 90) * Math.PI / 180; return `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`; };
+function wheel() {
+  const slices = PRIZES.map((p, i) => {
+    const mid = i * SLICE;
+    return `<path class="slice slice--${i}" d="M0 0L${at(90, mid - SLICE / 2)}A90 90 0 0 1 ${at(90, mid + SLICE / 2)}Z" />
+      <g transform="rotate(${mid})"><text class="slice-t slice-t--${i}" transform="rotate(-90)" x="84" y="0" text-anchor="end" dominant-baseline="central">${p}</text></g>`;
+  }).join("");
+  const ticks = Array.from({ length: 56 }, (_, i) => `<path class="tick${i % 8 ? "" : " tick--big"}" transform="rotate(${i * 360 / 56})" d="M0 -95.5V-${i % 8 ? 93 : 91.5}" />`).join("");
+  return `<div class="wheel"><svg viewBox="-102 -102 204 204" aria-hidden="true">
+    <circle class="wheel__rim" r="100" /><g>${ticks}</g>
+    <g id="wheelTurn">${slices}</g>
+    <circle class="wheel__hub" r="19" /><image href="images/logo.png" x="-16" y="-16" width="32" height="32" />
+  </svg><i class="wheel__pin"></i></div>`;
+}
 function spinCard(o) {
   if (!o.spin) return "";
-  return `<section class="card spin" id="spin">${o.prize
-    ? `<h2 tabindex="-1">You won: ${esc(o.prize)}</h2><p>It's on us. We'll bring it to table ${o.table}.</p>`
+  const photo = PRIZE_PHOTOS[o.prize];
+  return `<section class="spin ${o.prize ? "spin--won" : ""}" id="spin">${o.prize
+    ? `${photo ? `<img class="spin__prize" src="images/menu/${photo}.jpg" alt="${esc(o.prize)}" />` : ""}<div><h2 tabindex="-1">You won ${esc(o.prize)}</h2><p>It's on us. We'll bring it to table ${o.table}.</p></div>`
     : `<h2>Spin for a free treat</h2><p>Thank you for ordering ${rs(SPIN_MIN_ORDER)} or more. Every spin wins.</p>${wheel()}<button class="btn btn--orange" data-act="spin">Spin the wheel</button>`}</section>`;
 }
 
@@ -161,16 +205,9 @@ const views = {
     const flow = [["placed", "Order placed", "Our kitchen has it."], ["preparing", "Being prepared", "Our baristas are on it."], ["ready", "Ready", `On its way to table ${o.table}.`], ["served", "Served", ""]];
     const at = flow.findIndex(([s]) => s === o.status);
     const title = ["Thank you, your order is placed", "We're making it now", "Your order is ready", "Enjoy your order"][at];
-    const when = new Date(o.placedAt);
     return `<div class="narrow"><div><h1>${title}</h1><p class="lede">${at === 3 ? "" : "Here's your bill. You can follow your order below it."}</p></div>
       ${o.rewardEarned ? `<p class="won">That's ${STARS_NEEDED} stars. Your next order is ${REWARD_PERCENT}% off.</p>` : o.starEarned ? `<p class="won won--one">${STAR} You earned a star with this order.</p>` : ""}
-      <section class="slip"><div class="receipt">
-        <header><span class="wordmark">Social Crust</span><p>82, 2nd Cross, 1st Block,<br />Narayana Nagar, Bengaluru 560062</p></header>
-        <h2>Bill #${o.number}</h2>
-        <dl><div><dt>Name</dt><dd>${esc(state.user.name)}</dd></div><div><dt>Table</dt><dd>${o.table}</dd></div><div><dt>Date</dt><dd>${when.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</dd></div><div><dt>Time</dt><dd>${when.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</dd></div></dl>
-        <hr />${itemRows(o.items)}<hr />${billRows(o)}
-        <p class="slip__pay">Please pay at the counter.</p>
-      </div></section>
+      ${billSlip(o)}
       ${spinCard(o)}
       <section class="card"><h2>Track your order</h2><ol class="track-list">${flow.map(([, l, d], i) => `<li class="${i < at || o.status === "served" ? "done" : i === at ? "now" : ""}"><i></i><div><b>${l}</b><small>${i <= at ? d : ""}</small></div></li>`).join("")}</ol></section>
       <div class="actions"><button class="btn btn--green" data-act="again">Order something else</button></div></div>`;
@@ -356,8 +393,10 @@ async function spin() {
   try { won = (await call("spin", { orderId: id })).order; } catch (e) { state.spinning = false; return toast(e.message); }
   const turn = $("#wheelTurn"), i = PRIZES.indexOf(won.prize), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (turn && i >= 0 && !calm) {
+    $(".wheel").classList.add("turning");
     const end = 360 * 6 - i * SLICE + (Math.random() - .5) * SLICE * .6;
-    await turn.animate([{ transform: "rotate(0deg)" }, { transform: `rotate(${end}deg)` }], { duration: 5000, easing: "cubic-bezier(.12, .75, .1, 1)", fill: "forwards" }).finished;
+    await turn.animate([{ transform: "rotate(0deg)" }, { transform: `rotate(${end}deg)` }], { duration: 5600, easing: "cubic-bezier(.12, .75, .1, 1)", fill: "forwards" }).finished;
+    $(".wheel")?.classList.remove("turning");
     await new Promise((r) => setTimeout(r, 900));
   }
   if (state.order?.id === id) state.order = won;

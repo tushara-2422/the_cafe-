@@ -230,7 +230,9 @@ export const REWARD_PERCENT = 50;
 /* Offers on the size of one order, in rupees before any discount */
 export const OFFERS = [[1000, 5], [2000, 10]]; // [spend at least, percent off]
 export const SPIN_MIN_ORDER = 4000;            // one spin of the wheel per order this big
-export const PRIZES = ["Cookie", "Churros", "Doughnut", "Ice cream", "Cheesecake", "Bombolone", "French fries", "Tres leches"]; // every spin wins one of these
+export const PRIZES = ["Cookie", "Churros", "Doughnut", "Ice cream", "Cheesecake", "Bombolone", "Tres leches"]; // every spin wins one of these
+/* the photo shown with each prize once it is won (French fries was a prize earlier) */
+export const PRIZE_PHOTOS = { Cookie: "cookie-of-the-day", Churros: "churros", Doughnut: "doughnut", "Ice cream": "ice-cream", Cheesecake: "strawberry-cheesecake", Bombolone: "bombolone", "Tres leches": "classic-tres-leches", "French fries": "classic-french-fries" };
 /* A star reward beats the order offers; the two are never added together */
 export function discountFor(subtotal, rewards) {
   const usedReward = rewards > 0;
