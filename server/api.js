@@ -1,8 +1,8 @@
 /* Kaapi ordering API. Plain Node, no framework. See .env.example for the keys. */
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { MENU, TABLES, STARS_NEEDED, STAR_MIN_ORDER, SPIN_MIN_ORDER, PRIZES, discountFor } from "../menu-data.js";
+import { MENU, findItem, TABLES, STARS_NEEDED, STAR_MIN_ORDER, SPIN_MIN_ORDER, PRIZES, discountFor } from "../menu-data.js";
 
 const MIN = 60_000, DAY = 24 * 60 * MIN;
 const OTP_LIFE = 5 * MIN, RESEND_WAIT = 30_000, SESSION_LIFE = 30 * DAY;
@@ -18,12 +18,12 @@ export function createApi({ dev = false } = {}) {
   const env = process.env;
   const allowDemo = dev || env.DEMO_MODE === "true";
   const whatsapp = Boolean(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_ID && env.WHATSAPP_TEMPLATE);
-  const razorpay = Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET);
   const pin = env.KITCHEN_PIN || (allowDemo ? "1234" : "");
 
   /* ---------- storage: one JSON file ---------- */
   const file = resolve(env.DATA_FILE || "data/kaapi-db.json");
   const db = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : { users: {}, sessions: {}, orders: [], nextOrder: 101 };
+  for (const o of db.orders) if (o.paidAt) { o.placedAt = o.paidAt; delete o.paidAt; } // saved when orders were paid for on the site
   function save() {
     mkdirSync(dirname(file), { recursive: true });
     const text = JSON.stringify(db, null, 1);
@@ -54,8 +54,8 @@ export function createApi({ dev = false } = {}) {
   }
   function rollMonth(u) { if (u.month !== monthNow()) { u.month = monthNow(); u.stars = 0; } }
   const publicUser = (u) => { rollMonth(u); return { name: u.name, phone: u.phone, stars: u.stars, rewards: u.rewards }; };
-  const publicOrder = ({ id, number, table, items, subtotal, discount, percent, usedReward, total, status, starEarned, rewardEarned, spin, prize, createdAt, paidAt }) =>
-    ({ id, number, table, items, subtotal, discount, percent, usedReward, total, status, starEarned, rewardEarned, spin, prize, createdAt, paidAt });
+  const publicOrder = ({ id, number, table, items, subtotal, discount, percent, usedReward, total, status, starEarned, rewardEarned, spin, prize, createdAt, placedAt }) =>
+    ({ id, number, table, items, subtotal, discount, percent, usedReward, total, status, starEarned, rewardEarned, spin, prize, createdAt, placedAt });
 
   async function sendWhatsApp(phone, code) {
     const r = await fetch(`https://graph.facebook.com/${env.WHATSAPP_API_VERSION || "v23.0"}/${env.WHATSAPP_PHONE_ID}/messages`, {
@@ -84,9 +84,9 @@ export function createApi({ dev = false } = {}) {
     return p;
   };
 
-  function markPaid(order, user, paymentId) {
-    order.status = "placed"; order.paidAt = Date.now(); order.paymentId = paymentId;
-    if (user.hold === order.id) { user.rewards--; user.hold = null; }
+  function place(order, user) {
+    order.status = "placed"; order.placedAt = Date.now();
+    if (order.usedReward) user.rewards--;
     rollMonth(user);
     order.spin = order.subtotal >= SPIN_MIN_ORDER;
     if (order.total >= STAR_MIN_ORDER) {
@@ -108,7 +108,7 @@ export function createApi({ dev = false } = {}) {
   }
 
   const routes = {
-    "GET /api/config": () => ({ demoOtp: !whatsapp && allowDemo, demoPay: !razorpay && allowDemo }),
+    "GET /api/config": () => ({ demoOtp: !whatsapp && allowDemo }),
 
     "GET /api/me": (req) => { const u = currentUser(req); return { user: u ? publicUser(u) : null }; },
 
@@ -134,7 +134,7 @@ export function createApi({ dev = false } = {}) {
       o.tries++;
       if (!same(o.hash, sha(phone + String(body.code || "")))) throw new Fail(400, "That code isn't right. Please check and try again.");
       otps.delete(phone);
-      const u = db.users[phone] ||= { phone, stars: 0, rewards: 0, month: monthNow(), hold: null, since: Date.now() };
+      const u = db.users[phone] ||= { phone, stars: 0, rewards: 0, month: monthNow(), since: Date.now() };
       u.name = o.name;
       const token = randomBytes(32).toString("hex");
       for (const k in db.sessions) if (db.sessions[k].until < Date.now()) delete db.sessions[k];
@@ -154,59 +154,33 @@ export function createApi({ dev = false } = {}) {
 
     "GET /api/orders": (req) => {
       const u = needUser(req);
-      return { user: publicUser(u), orders: db.orders.filter((o) => o.phone === u.phone && o.paidAt).slice(-10).reverse().map(publicOrder) };
+      return { user: publicUser(u), orders: db.orders.filter((o) => o.phone === u.phone && o.placedAt).slice(-10).reverse().map(publicOrder) };
     },
 
-    "POST /api/orders": async (req, body) => {
+    "POST /api/orders": (req, body) => {
       const u = needUser(req), table = Number(body.table);
       if (!Number.isInteger(table) || table < 1 || table > TABLES) throw new Fail(400, "Please choose your table first.");
-      if (!razorpay && !allowDemo) throw new Fail(503, "Online payment isn't set up yet. Please pay at the counter.");
-      if (!Array.isArray(body.items) || !body.items.length || body.items.length > MENU.length) throw new Fail(400, "Your order is empty.");
+      const sent = body.key && db.orders.find((o) => o.phone === u.phone && o.key === String(body.key)); // the same tap sent twice
+      if (sent) return { order: publicOrder(sent), user: publicUser(u) };
+      if (!Array.isArray(body.items) || !body.items.length || body.items.length > MENU.length * 3) throw new Fail(400, "Your order is empty.");
       const items = [...new Map(body.items.map((i) => [i?.id, i])).values()].map((i) => {
-        const m = MENU.find((x) => x.id === i?.id), qty = Number(i?.qty);
-        if (!m || !Number.isInteger(qty) || qty < 1 || qty > 20) throw new Fail(400, "Something in your order has changed. Please check it again.");
+        const m = findItem(i?.id), qty = Number(i?.qty);
+        const dishes = m?.dish ? Number(body.items.find((x) => x?.id === m.dish)?.qty) || 0 : 20; // no more add-ons than dishes
+        if (!m || !Number.isInteger(qty) || qty < 1 || qty > 20 || qty > dishes) throw new Fail(400, "Something in your order has changed. Please check it again.");
         return { id: m.id, name: m.name, price: m.price, qty };
       });
-      limit("order" + u.phone, 20, 60 * MIN, "Too many checkouts started. Please wait a while.");
-      // an unfinished checkout gives its reward back to this one
-      for (const o of db.orders) if (o.phone === u.phone && o.status === "pending") o.status = "cancelled";
-      u.hold = null;
+      limit("order" + u.phone, 20, 60 * MIN, "Too many orders. Please wait a while.");
+      rollMonth(u);
       const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
       const { percent, usedReward, discount } = discountFor(subtotal, u.rewards);
-      const order = { id: randomBytes(8).toString("hex"), number: db.nextOrder++, phone: u.phone, name: u.name, table, items, subtotal, discount, percent, usedReward, total: subtotal - discount, status: "pending", createdAt: Date.now() };
-      if (usedReward) u.hold = order.id;
+      const order = { id: randomBytes(8).toString("hex"), number: db.nextOrder++, phone: u.phone, name: u.name, table, items, subtotal, discount, percent, usedReward, total: subtotal - discount, key: String(body.key || "").slice(0, 60), createdAt: Date.now() };
       db.orders.push(order);
-      save();
-      if (!razorpay) return { order: publicOrder(order), demo: true };
-      const r = await fetch("https://api.razorpay.com/v1/orders", {
-        method: "POST", signal: AbortSignal.timeout(12_000),
-        headers: { "Content-Type": "application/json", Authorization: "Basic " + Buffer.from(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`).toString("base64") },
-        body: JSON.stringify({ amount: order.total * 100, currency: "INR", receipt: order.id }),
-      }).catch((e) => ({ ok: false, status: e.name }));
-      if (!r.ok) { console.error("[kaapi] Razorpay order failed:", r.status); throw new Fail(502, "We couldn't start the payment. Please try again."); }
-      order.gatewayId = (await r.json()).id;
-      save();
-      return { order: publicOrder(order), gateway: { key: env.RAZORPAY_KEY_ID, orderId: order.gatewayId, name: u.name, contact: "+91" + u.phone } };
-    },
-
-    "POST /api/pay": (req, body) => {
-      const u = needUser(req), order = db.orders.find((o) => o.id === body.orderId && o.phone === u.phone);
-      if (!order) throw new Fail(404, "We can't find that order.");
-      if (order.paidAt) return { order: publicOrder(order), user: publicUser(u) };
-      if (razorpay) {
-        const expected = createHmac("sha256", env.RAZORPAY_KEY_SECRET).update(`${order.gatewayId}|${body.razorpay_payment_id}`).digest("hex");
-        if (!order.gatewayId || !same(expected, body.razorpay_signature || "")) throw new Fail(400, "We couldn't confirm that payment. If money was taken, please show this to our staff.");
-      } else if (!allowDemo) throw new Fail(503, "Online payment isn't set up yet.");
-      if (order.status !== "pending") {
-        order.status = "review"; order.paymentId = body.razorpay_payment_id; save();
-        throw new Fail(409, `You started a newer checkout, so please show order #${order.number} to our staff.`);
-      }
-      markPaid(order, u, razorpay ? body.razorpay_payment_id : "demo");
+      place(order, u);
       return { order: publicOrder(order), user: publicUser(u) };
     },
 
     "POST /api/spin": (req, body) => {
-      const u = needUser(req), order = db.orders.find((o) => o.id === body.orderId && o.phone === u.phone && o.paidAt);
+      const u = needUser(req), order = db.orders.find((o) => o.id === body.orderId && o.phone === u.phone && o.placedAt);
       if (!order?.spin) throw new Fail(400, "This order doesn't have a spin.");
       if (!order.prize) { order.prize = PRIZES[randomInt(PRIZES.length)]; save(); } // one spin only: asking again gives the same treat
       return { order: publicOrder(order) };
@@ -214,13 +188,12 @@ export function createApi({ dev = false } = {}) {
 
     "GET /api/kitchen": (req) => {
       needPin(req);
-      return { orders: db.orders.filter((o) => (o.paidAt && o.status !== "served" && o.status !== "resolved") || (o.prize && !o.prizeGiven) || o.status === "review").map((o) => ({ ...publicOrder(o), name: o.name })) };
+      return { orders: db.orders.filter((o) => (o.placedAt && o.status !== "served") || (o.prize && !o.prizeGiven)).map((o) => ({ ...publicOrder(o), name: o.name })) };
     },
     "POST /api/kitchen": (req, body) => {
       needPin(req);
       const o = db.orders.find((x) => x.id === body.id), i = o ? FLOW.indexOf(o.status) : -1;
-      if (o?.status === "review") o.status = "resolved";
-      else if (o?.status === "served" && o.prize && !o.prizeGiven) o.prizeGiven = true; // they spun after the food was served
+      if (o?.status === "served" && o.prize && !o.prizeGiven) o.prizeGiven = true; // they spun after the food was served
       else if (i < 0 || i === FLOW.length - 1) throw new Fail(400, "That order can't be moved on.");
       else if (o.status === body.from) { // a double tap won't skip a step
         o.status = FLOW[i + 1];

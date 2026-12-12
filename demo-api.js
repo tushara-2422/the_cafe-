@@ -1,9 +1,10 @@
 /* Demo only: the same answers as server/api.js, kept in this browser. No message is sent,
-   no money is taken, and the café does not receive these orders. */
-import { MENU, TABLES, STARS_NEEDED, STAR_MIN_ORDER, SPIN_MIN_ORDER, PRIZES, discountFor } from "./menu-data.js";
+   and the café does not receive these orders. */
+import { findItem, TABLES, STARS_NEEDED, STAR_MIN_ORDER, SPIN_MIN_ORDER, PRIZES, discountFor } from "./menu-data.js";
 const KEY = "kaapi-demo", FLOW = ["placed", "preparing", "ready", "served"];
 const fail = (status, msg) => { throw Object.assign(new Error(msg), { status }); };
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { return fresh(); } };
+const load = () => { try { return moved(JSON.parse(localStorage.getItem(KEY))) || fresh(); } catch { return fresh(); } };
+const moved = (db) => { db?.orders.forEach((o) => { o.placedAt ??= o.paidAt; }); return db; }; // saved when orders were paid for on the site
 const fresh = () => ({ users: {}, orders: [], next: 101, session: null });
 const save = (db) => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { fail(500, "Your browser is blocking storage, so the demo can't save your order. Try a normal (not private) window."); } };
 const month = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).slice(0, 7);
@@ -20,7 +21,7 @@ export function demoApi(path, body, headers) {
   const needUser = () => u || fail(401, "Please log in again.");
 
   switch (path + (body ? " post" : "")) {
-    case "config": return { demoOtp: true, demoPay: true };
+    case "config": return { demoOtp: true };
     case "me": return { user: u ? me() : null };
     case "otp post": {
       const name = String(body.name || "").trim().slice(0, 40), phone = readPhone(body.phone);
@@ -38,46 +39,36 @@ export function demoApi(path, body, headers) {
       return { user };
     }
     case "logout post": db.session = null; save(db); return { ok: true };
-    case "orders": needUser(); return { user: me(), orders: db.orders.filter((o) => o.phone === u.phone && o.paidAt).slice(-10).reverse() };
+    case "orders": needUser(); return { user: me(), orders: db.orders.filter((o) => o.phone === u.phone && o.placedAt).slice(-10).reverse() };
     case "orders post": {
       needUser();
       const table = Number(body.table);
       if (!Number.isInteger(table) || table < 1 || table > TABLES) fail(400, "Please choose your table first.");
-      const items = body.items.map(({ id, qty }) => ({ ...MENU.find((m) => m.id === id), qty })).map(({ id, name, price, qty }) => ({ id, name, price, qty }));
+      const items = body.items.map(({ id, qty }) => ({ ...findItem(id), qty })).map(({ id, name, price, qty }) => ({ id, name, price, qty }));
       if (!items.length) fail(400, "Your order is empty.");
       const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
       const { percent, usedReward, discount } = discountFor(subtotal, u.rewards);
-      db.orders = db.orders.filter((o) => o.paidAt); // drop unfinished checkouts
-      const order = { id: crypto.getRandomValues(new Uint32Array(2)).join("-"), number: db.next++, phone: u.phone, name: u.name, table, items, subtotal, discount, percent, usedReward, total: subtotal - discount, status: "pending", createdAt: Date.now() };
-      db.orders.push(order);
-      save(db);
-      return { order, demo: true };
-    }
-    case "pay post": {
-      needUser();
-      const o = db.orders.find((x) => x.id === body.orderId && x.phone === u.phone) || fail(404, "We can't find that order.");
-      if (!o.paidAt) {
-        o.status = "placed"; o.paidAt = Date.now();
-        if (o.usedReward) u.rewards--;
-        o.spin = o.subtotal >= SPIN_MIN_ORDER;
-        if (o.total >= STAR_MIN_ORDER) {
-          o.starEarned = true;
-          if (++u.stars >= STARS_NEEDED) { u.stars = 0; u.rewards++; o.rewardEarned = true; }
-        }
-        save(db);
+      const o = { id: crypto.getRandomValues(new Uint32Array(2)).join("-"), number: db.next++, phone: u.phone, name: u.name, table, items, subtotal, discount, percent, usedReward, total: subtotal - discount, status: "placed", createdAt: Date.now(), placedAt: Date.now() };
+      if (usedReward) u.rewards--;
+      o.spin = o.subtotal >= SPIN_MIN_ORDER;
+      if (o.total >= STAR_MIN_ORDER) {
+        o.starEarned = true;
+        if (++u.stars >= STARS_NEEDED) { u.stars = 0; u.rewards++; o.rewardEarned = true; }
       }
+      db.orders.push(o);
+      save(db);
       return { order: o, user: me() };
     }
     case "spin post": {
       needUser();
-      const o = db.orders.find((x) => x.id === body.orderId && x.phone === u.phone && x.paidAt);
+      const o = db.orders.find((x) => x.id === body.orderId && x.phone === u.phone && x.placedAt);
       if (!o?.spin) fail(400, "This order doesn't have a spin.");
       if (!o.prize) { o.prize = PRIZES[Math.floor(Math.random() * PRIZES.length)]; save(db); }
       return { order: o };
     }
     case "kitchen": case "kitchen post": {
       if (headers["x-kitchen-pin"] !== "1234") fail(401, "Wrong PIN.");
-      if (!body) return { orders: db.orders.filter((o) => o.paidAt && (o.status !== "served" || (o.prize && !o.prizeGiven))) };
+      if (!body) return { orders: db.orders.filter((o) => o.placedAt && (o.status !== "served" || (o.prize && !o.prizeGiven))) };
       const o = db.orders.find((x) => x.id === body.id);
       if (o && o.status === body.from && o.status !== "served") { o.status = FLOW[FLOW.indexOf(o.status) + 1]; if (o.status === "served" && o.prize) o.prizeGiven = body.prize === o.prize; save(db); }
       else if (o?.status === "served" && o.prize) { o.prizeGiven = true; save(db); }

@@ -1,6 +1,6 @@
 /* Cart count and profile initial in the navbar, on every page. */
 export function paintCart(cart) {
-  const n = Object.values(cart).reduce((s, q) => s + q, 0);
+  const n = Object.entries(cart).reduce((s, [id, q]) => s + (id.includes("~") ? 0 : q), 0); // add-ons count with their dish
   const badge = document.querySelector("#cartCount"), link = document.querySelector("#cartLink");
   badge.textContent = n > 99 ? "99+" : n;
   badge.hidden = !n;

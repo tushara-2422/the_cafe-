@@ -4,27 +4,27 @@ const list = (cat, rows) => rows.map(([name, price, desc = ""]) => {
   const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   return { id, cat, name, desc, price, img: `menu/${id}.jpg` };
 });
-const CHEF = "Chef special", SLOW = "Takes about 20 minutes";
+const CHEF = "Chef special", SLOW = "20 min";
 /* [id, name, the item whose photo stands for it on the home page] */
 export const CATEGORIES = [
   ["hot-coffee", "Hot coffee", "latte"],
   ["iced-coffee", "Iced coffee", "social-crust-ice-latte"],
   ["frappes", "Frappes", "classic-frappe"],
-  ["matcha", "Matcha", "classic-matcha"],
+  ["matcha", "Matcha", "strawberry-matcha"],
   ["shakes", "Shakes", "strawberry-milk-shake"],
   ["mocktails", "Mocktails", "strawberry-and-watermelon-gatorade"],
   ["tea", "Tea and hot drinks", "lemon-iced-tea"],
   ["breakfast", "Breakfast", "mediterranean-croissant"],
   ["soups-salads", "Soups and salads", "spinach-walnut-salad"],
-  ["appetizers", "Appetizers", "onion-rings"],
+  ["appetizers", "Appetizers", "cajun-broccoli-crispy"],
   ["sandwiches", "Sandwiches and toasts", "peri-peri-paneer-panini"],
   ["burgers", "Burgers", "pull-me-up-veg-burger"],
-  ["pide", "Pide", "margherita-pide"],
+  ["pide", "Pide", "exotic-vegetable-pide"],
   ["pasta", "Pasta", "pesto-pasta"],
-  ["mains", "Rice bowls and mains", "mongolian-rice-bowl"],
+  ["mains", "Rice bowls and mains", "creamy-butter-garlic-mushroom-rice-bowl"],
   ["desserts", "Desserts", "strawberry-cheesecake"],
   ["breads", "Breads to take away", "sourdough-bread"],
-  ["add-ons", "Add-ons", "ice-cream"],
+  ["add-ons", "Add-ons", "whipped-cream-for-drinks"],
 ];
 export const MENU = [
   ...list("hot-coffee", [
@@ -121,7 +121,7 @@ export const MENU = [
     ["Italian Garlic Soup with Croutons", 175, CHEF],
     ["Spinach Walnut Salad", 245],
     ["Greek Salad", 245],
-    ["Steamed Broccoli Style Veggies", 315],
+    ["Broccoli and Exotic Veggie Toss", 255, CHEF],
   ]),
   ...list("appetizers", [
     ["Onion Rings", 215],
@@ -129,19 +129,19 @@ export const MENU = [
     ["Peri Peri French Fries", 215],
     ["Cheesy French Fries", 235],
     ["Cheesy Garlic Bread", 245],
-    ["Roasted Mushroom Cheese Garlic Bread", 265, CHEF],
-    ["Stuffed Mushroom Cheese", 275, CHEF],
-    ["Cajun Potato Bravas", 245],
-    ["Cajun Broccoli Crispy", 275, CHEF],
-    ["Jalapeno Cheese Balls", 255],
+    ["Roasted Mushroom Cheese Garlic Bread", 245, CHEF],
+    ["Stuffed Mushroom Cheese", 245, CHEF],
+    ["Cajun Potato", 275],
+    ["Cajun Broccoli Crispy", 245, CHEF],
+    ["Jalapeno Cheese Balls", 245],
     ["Corn Ribs with Sriracha Sauce", 255],
-    ["Loaded Nachos with Salsa and Sour Cream", 275],
+    ["Loaded Nachos with Tomato Salsa and Sour Cream", 265],
   ]),
   ...list("sandwiches", [
-    ["Vegetable Panini", 255],
+    ["Vegetable Panini", 235],
     ["Mexican Fajita Vegetable Panini", 275, CHEF],
-    ["Peri Peri Paneer Panini", 285],
-    ["Beetroot Hummus Spicy Vegetable Toast", 255, CHEF],
+    ["Peri Peri Paneer Panini", 265],
+    ["Beetroot Hummus Spicy Vegetable Toast", 225, CHEF],
     ["Spinach Corn Mushroom Toast", 245],
     ["Gochujang Sando", 245],
     ["Pesto Sando", 225],
@@ -161,29 +161,29 @@ export const MENU = [
     ["Desi Paneer Tikka Pide", 345],
   ]),
   ...list("pasta", [
-    ["Penne Alfredo", 295],
-    ["Penne Arrabbiata", 285],
-    ["Cannelloni Pasta", 295],
+    ["Penne Alfredo", 275],
+    ["Penne Arrabbiata", 275],
+    ["Cannelloni Pasta", 275],
     ["Mac and Cheese", 285],
-    ["Pink Sauce Pasta", 295, CHEF],
+    ["Pink Sauce Pasta", 285, CHEF],
     ["Pesto Pasta", 295],
   ]),
   ...list("mains", [
-    ["Mongolian Rice Bowl", 265, CHEF],
-    ["Creamy Butter Garlic Mushroom Rice Bowl", 265],
-    ["Creamy Masala Broccoli Herb Rice Bowl", 255],
-    ["El Rancho Paneer with Mexican Rice", 285],
-    ["Melanzane Parmigiana", 285, CHEF],
+    ["Mongolian Rice Bowl", 255, CHEF],
+    ["Creamy Butter Garlic Mushroom Rice Bowl", 215],
+    ["Creamy Masala Broccoli Herb Rice Bowl", 235],
+    ["El Rancho Paneer with Mexican Rice", 245],
+    ["Melanzane Parmigiana", 175, CHEF],
   ]),
   ...list("desserts", [
     ["Double Chocolate Cookie with Ice Cream", 225],
     ["French Toast with Caramelised Banana", 225, SLOW],
-    ["Classic Tres Leches", 235],
+    ["Classic Tres Leches", 225],
     ["Churros", 225, SLOW],
-    ["Biscoff Cheesecake", 235],
+    ["Biscoff Cheesecake", 225],
     ["Dream Cake", 125],
-    ["French Entremet of the Day", 245, CHEF],
-    ["Strawberry Cheesecake", 235],
+    ["French Entremet of the Day", 235, CHEF],
+    ["Strawberry Cheesecake", 225],
     ["Doughnut", 100],
     ["Bombolone", 125],
     ["Cookie of the Day", 75],
@@ -201,6 +201,23 @@ export const MENU = [
     ["Extra Cheese", 30],
   ]),
 ];
+/* Add-ons a customer can put on a dish, by category. In the basket and in orders one is "<dish id>~<add-on id>". */
+const DRINK = ["whipped-cream-for-drinks", "ice-cream"], MAIN = ["extra-veggies", "extra-cheese"];
+const ADD_ONS = {
+  "hot-coffee": DRINK, "iced-coffee": DRINK, frappes: DRINK, matcha: DRINK, shakes: DRINK, mocktails: DRINK, tea: DRINK,
+  pide: MAIN, pasta: MAIN, burgers: MAIN, mains: MAIN,
+  desserts: ["whipped-cream-for-desserts", "ice-cream"],
+};
+export const addOnsFor = (dish) => (ADD_ONS[dish.cat] || []).map((id) => {
+  const a = MENU.find((m) => m.id === id), label = a.name.replace(/ for .*/, "");
+  return { ...a, id: `${dish.id}~${id}`, dish: dish.id, label, name: `${label} for ${dish.name}` };
+});
+/* a dish, or an add-on on a dish */
+export function findItem(id) {
+  const dish = MENU.find((m) => m.id === String(id).split("~")[0]);
+  return dish?.id === id ? dish : dish && addOnsFor(dish).find((a) => a.id === id);
+}
+
 /* The four shown first on the home page, before "View all" */
 export const POPULAR = ["spanish-latte", "social-crust-ice-latte", "classic-matcha", "hazelnut-frappe"];
 
@@ -225,7 +242,10 @@ export function discountFor(subtotal, rewards) {
 export const getCart = () => {
   try {
     const saved = JSON.parse(localStorage.getItem("kaapi-cart")) || {};
-    return Object.fromEntries(Object.entries(saved).filter(([id, q]) => MENU.some((m) => m.id === id) && Number.isInteger(q) && q > 0 && q <= 20));
+    return Object.fromEntries(Object.entries(saved).filter(([id, q]) => {
+      const item = findItem(id);
+      return item && Number.isInteger(q) && q > 0 && q <= (item.dish ? Math.min(saved[item.dish] || 0, 20) : 20); // no more add-ons than dishes
+    }));
   } catch { return {}; }
 };
 export const saveCart = (cart) => { try { localStorage.setItem("kaapi-cart", JSON.stringify(cart)); } catch {} };

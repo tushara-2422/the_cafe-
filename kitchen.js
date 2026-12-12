@@ -1,9 +1,9 @@
-/* Staff screen: paid orders, oldest first. */
+/* Staff screen: orders, oldest first. */
 import { api } from "./api-client.js";
 const root = document.querySelector("#kitchen");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const NEXT = { placed: "Start preparing", preparing: "Mark ready", ready: "Mark served", review: "Resolved", served: "Treat served" };
-const LABEL = { placed: "New", preparing: "Preparing", ready: "Ready", review: "Check payment", served: "Treat to serve" };
+const NEXT = { placed: "Start preparing", preparing: "Mark ready", ready: "Mark served", served: "Treat served" };
+const LABEL = { placed: "New", preparing: "Preparing", ready: "Ready", served: "Treat to serve" };
 let pin = sessionStorage.getItem("kaapi-pin") || "", timer;
 
 const call = (body) => api("kitchen", body, { "x-kitchen-pin": pin.replace(/[^\x20-\x7e]/g, "") });
@@ -17,9 +17,10 @@ async function load() {
     const { orders } = await call();
     root.innerHTML = `<div class="head"><div><h1>Orders</h1><p>${orders.length ? `${orders.length} to look after. Updates by itself.` : "Nothing waiting. New orders will appear here."}</p></div></div>
       <div class="tickets">${orders.map((o) => `<article class="ticket ticket--${esc(o.status)}"><header><b>Table ${o.table}</b><span>${LABEL[o.status]}</span></header>
-        <small>#${o.number} for ${esc(o.name)}, ${new Date(o.paidAt || o.createdAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</small>
+        <small>#${o.number} for ${esc(o.name)}, ${new Date(o.placedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</small>
         <ul>${o.items.map((i) => `<li><b>${i.qty}</b> ${esc(i.name)}</li>`).join("")}</ul>
         ${o.prize ? `<p class="treat">Free from the wheel: <b>${esc(o.prize)}</b></p>` : o.spin ? `<p class="treat">Wheel treat: the customer hasn't spun yet</p>` : ""}
+        <p class="owed">Bill <b>₹${Number(o.total).toLocaleString("en-IN")}</b></p>
         <button class="btn btn--green" data-id="${o.id}" data-from="${o.status}" data-prize="${esc(o.prize || "")}">${NEXT[o.status]}</button></article>`).join("")}</div>`;
     sessionStorage.setItem("kaapi-pin", pin);
     return true;
