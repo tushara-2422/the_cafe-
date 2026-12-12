@@ -69,21 +69,9 @@ export function demoApi(path, body, headers) {
       if (!o.prize) { o.prize = PRIZES[Math.floor(Math.random() * PRIZES.length)]; save(db); }
       return { order: o };
     }
-    case "review post": {
-      needUser();
-      const o = db.orders.find((x) => x.id === body.orderId && x.phone === u.phone && x.placedAt);
-      if (!o) fail(404, "We couldn't find that order.");
-      const rating = Number(body.rating);
-      if (!o.review) {
-        if (!Number.isInteger(rating) || rating < 1 || rating > 5) fail(400, "Please choose from 1 to 5 stars.");
-        o.review = { rating, text: String(body.text || "").trim().slice(0, 500), at: Date.now() };
-        save(db);
-      }
-      return { order: o };
-    }
     case "kitchen": case "kitchen post": {
       if (headers["x-kitchen-pin"] !== "1234") fail(401, "Wrong PIN.");
-      if (!body) return { orders: db.orders.filter((o) => o.placedAt && (o.status !== "served" || (o.prize && !o.prizeGiven))), reviews: db.orders.filter((o) => o.review).sort((a, b) => b.review.at - a.review.at).slice(0, 30).map((o) => ({ number: o.number, table: o.table, name: o.name, ...o.review })) };
+      if (!body) return { orders: db.orders.filter((o) => o.placedAt && (o.status !== "served" || (o.prize && !o.prizeGiven))) };
       const o = db.orders.find((x) => x.id === body.id);
       if (o && o.status === body.from && o.status !== "served") { o.status = FLOW[FLOW.indexOf(o.status) + 1]; if (o.status === "served" && o.prize) o.prizeGiven = body.prize === o.prize; save(db); }
       else if (o?.status === "served" && o.prize) { o.prizeGiven = true; save(db); }

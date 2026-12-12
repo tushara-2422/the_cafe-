@@ -54,8 +54,8 @@ export function createApi({ dev = false } = {}) {
   }
   function rollMonth(u) { if (u.month !== monthNow()) { u.month = monthNow(); u.stars = 0; u.drinkStars = 0; } }
   const publicUser = (u) => { rollMonth(u); return { name: u.name, phone: u.phone, stars: u.stars, rewards: u.rewards, drinkStars: u.drinkStars || 0, drinks: u.drinks || 0 }; };
-  const publicOrder = ({ id, number, table, items, subtotal, freeDrink, drinkOff, discount, percent, usedReward, total, status, starEarned, rewardEarned, drinkStarEarned, drinkRewardEarned, spin, prize, review, createdAt, placedAt }) =>
-    ({ id, number, table, items, subtotal, freeDrink, drinkOff, discount, percent, usedReward, total, status, starEarned, rewardEarned, drinkStarEarned, drinkRewardEarned, spin, prize, review, createdAt, placedAt });
+  const publicOrder = ({ id, number, table, items, subtotal, freeDrink, drinkOff, discount, percent, usedReward, total, status, starEarned, rewardEarned, drinkStarEarned, drinkRewardEarned, spin, prize, createdAt, placedAt }) =>
+    ({ id, number, table, items, subtotal, freeDrink, drinkOff, discount, percent, usedReward, total, status, starEarned, rewardEarned, drinkStarEarned, drinkRewardEarned, spin, prize, createdAt, placedAt });
 
   async function sendWhatsApp(phone, code) {
     const r = await fetch(`https://graph.facebook.com/${env.WHATSAPP_API_VERSION || "v23.0"}/${env.WHATSAPP_PHONE_ID}/messages`, {
@@ -191,22 +191,9 @@ export function createApi({ dev = false } = {}) {
       return { order: publicOrder(order) };
     },
 
-    /* one review per order, from the customer who placed it */
-    "POST /api/review": (req, body) => {
-      const u = needUser(req), order = db.orders.find((o) => o.id === body.orderId && o.phone === u.phone && o.placedAt);
-      if (!order) throw new Fail(404, "We couldn't find that order.");
-      if (order.review) return { order: publicOrder(order) }; // sent twice
-      const rating = Number(body.rating), text = String(body.text || "").trim().slice(0, 500);
-      if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Fail(400, "Please choose from 1 to 5 stars.");
-      order.review = { rating, text, at: Date.now() };
-      save();
-      return { order: publicOrder(order) };
-    },
-
     "GET /api/kitchen": (req) => {
       needPin(req);
-      const reviews = db.orders.filter((o) => o.review).sort((a, b) => b.review.at - a.review.at).slice(0, 30).map((o) => ({ number: o.number, table: o.table, name: o.name, ...o.review }));
-      return { orders: db.orders.filter((o) => (o.placedAt && o.status !== "served") || (o.prize && !o.prizeGiven)).map((o) => ({ ...publicOrder(o), name: o.name })), reviews };
+      return { orders: db.orders.filter((o) => (o.placedAt && o.status !== "served") || (o.prize && !o.prizeGiven)).map((o) => ({ ...publicOrder(o), name: o.name })) };
     },
     "POST /api/kitchen": (req, body) => {
       needPin(req);

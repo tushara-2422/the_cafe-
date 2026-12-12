@@ -231,26 +231,13 @@
 .till__row--count { margin-top: .3rem; color: #555; font-size: .88rem; }
 .till__total { padding: .2rem 0; font-weight: 700; font-size: 1.25rem; grid-template-columns: minmax(0, 1fr) 0 auto; letter-spacing: .04em; }
 .card h2 + .track-list { margin-top: 1rem; }
-/* the review: five stars to tap and a note */
-.review > p { margin-top: .3rem; }
-.review__stars { display: flex; align-items: center; gap: .25rem; margin: 1rem 0; }
-.review__stars :is(button, span) { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; transition: transform .25s var(--ease); }
-.review__stars span { width: 34px; height: 34px; cursor: default; }
-.review__stars svg { width: 100%; height: 100%; padding: 4px; fill: #ddd5c3; transition: fill .2s; }
-.review__stars .on svg { fill: var(--orange); }
-.review__stars b { margin-left: .5rem; color: var(--ink); font-weight: 700; }
-@media (hover: hover) { .review__stars button:hover { transform: scale(1.15); } .review__stars:has(button:hover) button svg { fill: var(--orange); } .review__stars button:hover ~ button svg { fill: #ddd5c3; } }
-.wrap .review textarea { display: block; width: 100%; padding: .9rem 1rem; border-radius: 14px; border: 1.5px solid var(--sage-2); background: #fff; font: inherit; font-size: 1rem; color: var(--ink); resize: vertical; }
-.wrap .review textarea::placeholder { color: #767b70; }
-.wrap .review textarea:focus { outline: 3px solid var(--sage-2); border-color: var(--green); }
-.review .btn { margin-top: 1rem; }
-.review .btn:disabled { opacity: .5; cursor: not-allowed; }
-.review__text { margin-top: .2rem; padding: .8rem 1rem; border-radius: 14px; background: #fffdf8; color: var(--ink); white-space: pre-line; }
-.review--done .review__stars { margin: .8rem 0; }
-.review__google { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1rem; margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px dashed var(--line); }
-.review__google p { flex: 1 1 200px; font-size: .92rem; }
-.review__google .btn { display: inline-flex; align-items: center; gap: .55rem; margin: 0; background: #fff; }
-.review__google .g { width: 20px; height: 20px; flex: none; }
+/* the review: a link to Google */
+.review { display: grid; justify-items: center; gap: .3rem; padding: 1.6rem 1.5rem 1.7rem; text-align: center; }
+.review__stars { display: flex; gap: .2rem; margin-bottom: .4rem; }
+.review__stars svg { width: 24px; height: 24px; fill: var(--orange); }
+.review > p { max-width: 34ch; }
+.review__btn { display: inline-flex; align-items: center; gap: .6rem; margin-top: .9rem; background: #fff; }
+.review__btn .g { width: 20px; height: 20px; flex: none; }
 .owed { margin-bottom: .9rem; color: var(--ink); }
 
 /* cart and profile */
@@ -323,13 +310,6 @@
 .ticket header span { font-size: .82rem; font-weight: 700; padding: .25rem .7rem; border-radius: 99px; background: var(--sage-3); color: var(--green); }
 .ticket--placed header span, .ticket--review header span { background: #fbe0c9; color: #8a3d0f; }
 .ticket ul { margin: .9rem 0 1.1rem; font-size: 1.05rem; color: var(--ink); flex: 1; }
-.reviews { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; margin-top: 2.4rem; }
-.reviews h2 { grid-column: 1 / -1; }
-.reviews .card { padding: 1.1rem 1.2rem; }
-.reviews header { display: grid; gap: .2rem; }
-.rating { font-size: 1.3rem; letter-spacing: .1em; color: var(--orange); }
-.rating i { color: #ddd5c3; font-style: normal; }
-.reviews p { margin-top: .6rem; color: var(--ink); white-space: pre-line; }
 
 @media (max-width: 1020px) {
   .menu { grid-template-columns: minmax(0, 1fr); gap: .8rem; padding-bottom: 5rem; }

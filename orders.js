@@ -148,24 +148,12 @@ function wheel() {
     <circle class="wheel__hub" r="19" /><image href="images/logo.png" x="-16" y="-16" width="32" height="32" />
   </svg><i class="wheel__pin"></i></div>`;
 }
-/* the customer's review of this order: 1 to 5 stars and an optional note, sent once */
-const RATED = ["", "Poor", "Could be better", "Good", "Very good", "Loved it"];
+/* after the bill: a link straight to the café's "write a review" box on Google */
 const GOOGLE_G = '<svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
-/* copy the review so it can be pasted on Google */
-const copyReview = (o) => { if (o?.review?.text) navigator.clipboard?.writeText(o.review.text).catch(() => {}); };
-function reviewCard(o) {
-  if (o.review) return `<section class="card review review--done" id="review"><h2 tabindex="-1">Thank you for your review</h2>
-    <div class="review__stars" role="img" aria-label="${o.review.rating} out of 5">${[1, 2, 3, 4, 5].map((n) => `<span class="${n <= o.review.rating ? "on" : ""}">${STAR}</span>`).join("")}<b>${RATED[o.review.rating]}</b></div>
-    ${o.review.text ? `<p class="review__text">${esc(o.review.text)}</p>` : ""}
-    <div class="review__google"><p>Please post it on Google too. ${o.review.text ? "Your words are copied, so just paste them there." : ""}</p>
-    <a class="btn btn--cream" href="${GOOGLE_REVIEW_URL}" target="_blank" rel="noopener" data-act="google">${GOOGLE_G}Review us on Google</a></div></section>`;
-  const d = state.review?.id === o.id ? state.review : (state.review = { id: o.id, rating: 0, text: "" });
-  return `<section class="card review" id="review"><h2>How was everything?</h2><p>Rate your visit. After you send it, we'll open Google so you can post it there too.</p>
-    <div class="review__stars" role="radiogroup" aria-label="Your rating">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" aria-checked="${n === d.rating}" aria-label="${n} ${n === 1 ? "star" : "stars"}, ${RATED[n]}" class="${n <= d.rating ? "on" : ""}" data-act="rate" data-n="${n}">${STAR}</button>`).join("")}<b>${RATED[d.rating]}</b></div>
-    <label class="sr-only" for="reviewText">Your review</label>
-    <textarea id="reviewText" rows="3" maxlength="500" placeholder="Tell us what you liked, or what we could do better (optional)">${esc(d.text)}</textarea>
-    <button class="btn btn--green" data-act="review" ${d.rating ? "" : "disabled"}>Send review</button></section>`;
-}
+const reviewCard = () => `<section class="card review" id="review">
+    <div class="review__stars" aria-hidden="true">${STAR.repeat(5)}</div>
+    <h2>Enjoyed your visit?</h2><p>Tell others on Google. It takes a minute and means a lot to us.</p>
+    <a class="btn btn--cream review__btn" href="${GOOGLE_REVIEW_URL}" target="_blank" rel="noopener" data-act="google">${GOOGLE_G}Write a review on Google</a></section>`;
 function spinCard(o) {
   if (!o.spin) return "";
   const photo = PRIZE_PHOTOS[o.prize];
@@ -255,7 +243,7 @@ const views = {
       ${billSlip(o)}
       ${spinCard(o)}
       <section class="card"><h2>Track your order</h2><ol class="track-list">${flow.map(([, l, d], i) => `<li class="${i < at || o.status === "served" ? "done" : i === at ? "now" : ""}"><i></i><div><b>${l}</b><small>${i <= at ? d : ""}</small></div></li>`).join("")}</ol></section>
-      ${reviewCard(o)}
+      ${reviewCard()}
       <div class="actions"><button class="btn btn--green" data-act="again">Order something else</button></div></div>`;
   },
 };
@@ -312,7 +300,7 @@ function findItems(text) {
   });
   $("#findNone").textContent = found ? "" : `We don't have "${text.trim()}". Try another word.`;
 }
-document.addEventListener("input", (e) => { if (e.target.id === "find") findItems(e.target.value); if (e.target.id === "reviewText") state.review.text = e.target.value; });
+document.addEventListener("input", (e) => { if (e.target.id === "find") findItems(e.target.value); });
 function go(view, push = true) {
   if (!["login", "cart"].includes(view) && !state.user) { state.next = ["profile", "tables", "status"].includes(view) ? view : ""; view = "login"; }
   if (view === "login" && state.user) view = "tables";
@@ -426,12 +414,7 @@ async function refresh() {
   const before = state.order?.status;
   try { await loadOrders(); } catch { return; }
   if (state.spinning || !state.order || state.order.status === before) return;
-  if (state.view === "status") {
-    // keep the customer typing their review where they were
-    const box = document.activeElement?.id === "reviewText" ? document.activeElement : null, at = box && [box.selectionStart, box.selectionEnd];
-    render();
-    if (box) { const t = $("#reviewText"); t?.focus({ preventScroll: true }); t?.setSelectionRange(...at); }
-  }
+  if (state.view === "status") render();
   if (state.view === "menu") {
     const bar = $(".track");
     if (bar) bar.outerHTML = trackBar();
@@ -492,22 +475,7 @@ const actions = {
   place: (b) => busy(b, place),
   track: () => go("status"),
   spin: (b) => busy(b, spin),
-  rate: (b) => {
-    state.review.rating = Number(b.dataset.n);
-    $("#review").outerHTML = reviewCard(state.order);
-    $(`#review [data-n="${b.dataset.n}"]`).focus();
-  },
-  review: (b) => busy(b, async () => {
-    const { id, rating, text } = state.review;
-    try { state.order = (await call("review", { orderId: id, rating, text })).order; } catch (e) { return toast(e.message); }
-    $("#review").outerHTML = reviewCard(state.order);
-    $("#review h2").focus({ preventScroll: true });
-    // then on to Google, where only the customer can post it
-    copyReview(state.order);
-    window.open(GOOGLE_REVIEW_URL, "_blank", "noopener");
-    toast(text.trim() ? "Your review is copied. Paste it on Google." : "Opening our page on Google.");
-  }),
-  google: () => { copyReview(state.order); window.open(GOOGLE_REVIEW_URL, "_blank", "noopener"); },
+  google: () => window.open(GOOGLE_REVIEW_URL, "_blank", "noopener"),
   again: () => { state.table ||= state.order.table; go("menu"); },
   logout: async () => {
     try { await call("logout", {}); } catch (e) { return toast(e.message); }

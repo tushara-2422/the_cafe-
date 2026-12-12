@@ -233,10 +233,8 @@ export const REWARD_TIERS = [[2000, 25], [4000, 50]]; // [spend at least, percen
 /* the menu sections the free drink can come from */
 export const DRINK_CATS = ["hot-coffee", "iced-coffee", "frappes", "matcha", "shakes", "mocktails", "tea"];
 
-/* Where a customer posts their review on Google. Google lets only the customer post it, so the site copies their words
-   and opens this page. For a link that opens the review box directly, use
-   https://search.google.com/local/writereview?placeid=<the café's Place ID> */
-export const GOOGLE_REVIEW_URL = "https://maps.app.goo.gl/WkQ632rBfVDWKiFC6";
+/* Opens the "write a review" box for Cafe Social Crust on Google (its Place ID is ChIJm4rlGgA_rjsRpudEt-K2W9w) */
+export const GOOGLE_REVIEW_URL = "https://search.google.com/local/writereview?placeid=ChIJm4rlGgA_rjsRpudEt-K2W9w";
 
 /* Offers on the size of one order, in rupees before any discount */
 export const OFFERS = [[1000, 5], [2000, 10]]; // [spend at least, percent off]
@@ -255,6 +253,12 @@ export function priceOrder(items, { rewards = 0, drinks = 0 } = {}) {
   const reward = rewards > 0 ? best(REWARD_TIERS) : 0, usedReward = reward > 0;
   const percent = usedReward ? reward : best(OFFERS), discount = Math.floor((subtotal - drinkOff) * percent / 100);
   return { subtotal, freeDrink, drinkOff, percent, usedReward, discount, total: subtotal - drinkOff - discount };
+}
+/* kept for the admin pages, which were written for the single star card */
+export const REWARD_PERCENT = REWARD_TIERS.at(-1)[1];
+export function discountFor(subtotal, rewards) {
+  const { percent, usedReward, discount } = priceOrder([{ id: "", price: subtotal, qty: 1 }], { rewards });
+  return { percent, usedReward, discount };
 }
 
 /* Basket, shared between the home page and the menu page */
