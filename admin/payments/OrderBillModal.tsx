@@ -1,0 +1,29 @@
+/* The bill for one order: items, discount, total, how it was paid and any refund. Used on Payments and Refunds. */
+import { AdminModal } from "../components/AdminModal";
+import { AdminButton } from "../components/AdminButton";
+import { dayAndTime, rupees, type HistoryOrder } from "../sample-data/sampleCafeHistory";
+import styles from "./PaymentsPage.module.css";
+
+export function OrderBillModal({ order, onClose }: { order: HistoryOrder; onClose: () => void }) {
+  return (
+    <AdminModal
+      title={`Order #${order.number}`}
+      subtitle={`Table ${order.table} · ${order.customerName} · ${dayAndTime(order.placedAt)}`}
+      onClose={onClose}
+      footer={<AdminButton variant="secondary" onClick={onClose}>Close</AdminButton>}
+    >
+      <ul className={styles["bill-item-list"]}>
+        {order.items.map((item) => (
+          <li key={item.id}><span>{item.qty} × {item.name}</span><span>{rupees(item.price * item.qty)}</span></li>
+        ))}
+      </ul>
+      <dl className={styles["bill-sum-list"]}>
+        <div><dt>Items</dt><dd>{rupees(order.subtotal)}</dd></div>
+        {order.discount > 0 && <div><dt>{order.usedReward ? `Star reward (${order.percent}% off)` : `Offer (${order.percent}% off)`}</dt><dd>− {rupees(order.discount)}</dd></div>}
+        <div className={styles["bill-total-row"]}><dt>Total</dt><dd>{rupees(order.total)}</dd></div>
+        <div><dt>Paid</dt><dd>{order.paymentStatus === "waiting" ? "Not yet" : `By ${order.paymentMethod}`}</dd></div>
+        {order.refundedAmount > 0 && <div><dt>Refunded</dt><dd>− {rupees(order.refundedAmount)}</dd></div>}
+      </dl>
+    </AdminModal>
+  );
+}

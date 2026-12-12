@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 import { createApi } from "./server/api.js";
 
 const PRIVATE = /\/(data|server|\.git)\/|kaapi-db|\/\.env/i;
@@ -19,9 +20,9 @@ const kaapiApi = {
 
 export default defineConfig({
   base: "./",
-  plugins: [kaapiApi],
+  plugins: [react(), kaapiApi],
   // fixed port: a second copy stops with an error instead of hiding behind the first
   server: { host: true, port: 5180, strictPort: true, watch: { ignored: ["**/data/**"] } },
   preview: { host: true },
-  build: { rollupOptions: { input: ["index.html", "orders.html", "kitchen.html", "credits.html"] } },
+  build: { rollupOptions: { input: ["index.html", "orders.html", "kitchen.html", "credits.html", "admin.html"] } },
 });

@@ -1,0 +1,34 @@
+.empty-tables-message { padding: var(--space-32) var(--space-16); text-align: center; color: var(--admin-text-muted); }
+.section-gap { height: var(--card-gap); }
+
+.table-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--card-gap); align-items: start; }
+.table-card {
+  display: grid; gap: var(--space-8); justify-items: start;
+  padding: var(--card-padding); border-radius: 18px;
+  background: var(--admin-warm-white); border: 1px solid var(--admin-line);
+  border-top: 4px solid #d5d1c6;
+}
+.table-card-ordering { border-top-color: var(--admin-orange); }
+.table-card-eating { border-top-color: var(--admin-green); }
+.table-card-header { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0 0; }
+.table-card-number { font-size: var(--text-section-title-size); font-weight: var(--weight-semibold); }
+.table-card-free-text { font-size: var(--text-body-size); color: var(--admin-text-muted); }
+.table-card-guests { font-size: var(--text-body-size); font-weight: var(--weight-semibold); color: var(--admin-text-dark); }
+.table-card-order-list { display: grid; gap: var(--space-4); width: 100%; font-size: var(--text-body-size); }
+.table-card-order-list li { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-8); color: var(--admin-text-dark); font-variant-numeric: tabular-nums; }
+.table-card-order-step { color: var(--admin-text-muted); }
+.table-card-order-total { text-align: right; }
+.table-card-summary { display: flex; justify-content: space-between; width: 100%; padding-top: var(--space-8); border-top: 1px dashed var(--admin-line); font-size: var(--text-body-size); color: var(--admin-text-muted); }
+.table-card-summary b { color: var(--admin-text-dark); font-size: var(--text-body-size); font-variant-numeric: tabular-nums; }
+.table-card > button:last-child { width: 100%; }
+
+.table-link-text { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: var(--text-body-size); color: var(--admin-text-body); word-break: break-all; }
+.clear-table-warning { padding: var(--space-12) var(--space-16); border-radius: 12px; background: #fbe0c9; color: #6b3c12; }
+
+@media (max-width: 720px) {
+  .table-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-12); }
+  .table-card { padding: var(--space-12); }
+  .table-card-order-list li { grid-template-columns: auto 1fr; }
+  .table-card-order-step { display: none; }
+}
+@media (max-width: 380px) { .table-card-grid { grid-template-columns: 1fr; } }

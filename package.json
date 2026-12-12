@@ -10,10 +10,19 @@
     "start": "node server/index.js"
   },
   "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "typescript": "^7.0.2",
     "vite": "^6.0.0"
   },
   "type": "module",
   "engines": {
     "node": ">=20.12"
+  },
+  "dependencies": {
+    "lucide-react": "^1.90.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
