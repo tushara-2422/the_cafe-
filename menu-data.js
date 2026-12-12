@@ -223,9 +223,20 @@ export const POPULAR = ["spanish-latte", "social-crust-ice-latte", "classic-matc
 
 /* Café rules: change them here. */
 export const TABLES = 10;
-export const STARS_NEEDED = 6;     // orders in one calendar month
-export const STAR_MIN_ORDER = 199; // rupees paid for an order to earn a star
-export const REWARD_PERCENT = 50;
+/* Two kinds of stars. An order earns them by its food and drink total, before tax, service and any discount.
+   Six of a kind in one calendar month give a reward on the next order. */
+export const STARS_NEEDED = 6;
+export const DRINK_MIN_ORDER = 999;  // a drink star; six of them make one drink free
+export const STAR_MIN_ORDER = 1999;  // a gold star; six of them give the next order 25% or 50% off
+/* the gold reward's discount depends on the order's size; a smaller order keeps the reward for later */
+export const REWARD_TIERS = [[2000, 25], [4000, 50]]; // [spend at least, percent off]
+/* the menu sections the free drink can come from */
+export const DRINK_CATS = ["hot-coffee", "iced-coffee", "frappes", "matcha", "shakes", "mocktails", "tea"];
+
+/* Where a customer posts their review on Google. Google lets only the customer post it, so the site copies their words
+   and opens this page. For a link that opens the review box directly, use
+   https://search.google.com/local/writereview?placeid=<the café's Place ID> */
+export const GOOGLE_REVIEW_URL = "https://maps.app.goo.gl/WkQ632rBfVDWKiFC6";
 
 /* Offers on the size of one order, in rupees before any discount */
 export const OFFERS = [[1000, 5], [2000, 10]]; // [spend at least, percent off]
@@ -233,11 +244,17 @@ export const SPIN_MIN_ORDER = 4000;            // one spin of the wheel per orde
 export const PRIZES = ["Cookie", "Churros", "Doughnut", "Ice cream", "Cheesecake", "Bombolone", "Tres leches"]; // every spin wins one of these
 /* the photo shown with each prize once it is won (French fries was a prize earlier) */
 export const PRIZE_PHOTOS = { Cookie: "cookie-of-the-day", Churros: "churros", Doughnut: "doughnut", "Ice cream": "ice-cream", Cheesecake: "strawberry-cheesecake", Bombolone: "bombolone", "Tres leches": "classic-tres-leches", "French fries": "classic-french-fries" };
-/* A star reward beats the order offers; the two are never added together */
-export function discountFor(subtotal, rewards) {
-  const usedReward = rewards > 0;
-  const percent = usedReward ? REWARD_PERCENT : OFFERS.reduce((best, [min, off]) => (subtotal >= min ? off : best), 0);
-  return { percent, usedReward, discount: Math.floor(subtotal * percent / 100) };
+/* What an order costs. items: [{ id, name, price, qty }]; user: { rewards, drinks } waiting.
+   A free drink waiting takes off the dearest drink in the order (one cup); if there is no drink, it waits.
+   A gold reward beats the order offers, which are never added to it; either one is taken off what is left after the free drink. */
+export function priceOrder(items, { rewards = 0, drinks = 0 } = {}) {
+  const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+  const drink = drinks > 0 ? items.filter((i) => !String(i.id).includes("~") && DRINK_CATS.includes(findItem(i.id)?.cat)).sort((a, b) => b.price - a.price)[0] : null;
+  const freeDrink = drink ? { id: drink.id, name: drink.name, price: drink.price } : null, drinkOff = freeDrink?.price || 0;
+  const best = (list) => list.reduce((b, [min, off]) => (subtotal >= min ? off : b), 0);
+  const reward = rewards > 0 ? best(REWARD_TIERS) : 0, usedReward = reward > 0;
+  const percent = usedReward ? reward : best(OFFERS), discount = Math.floor((subtotal - drinkOff) * percent / 100);
+  return { subtotal, freeDrink, drinkOff, percent, usedReward, discount, total: subtotal - drinkOff - discount };
 }
 
 /* Basket, shared between the home page and the menu page */

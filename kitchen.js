@@ -14,14 +14,16 @@ function login(msg = "") {
 }
 async function load() {
   try {
-    const { orders } = await call();
+    const { orders, reviews = [] } = await call();
     root.innerHTML = `<div class="head"><div><h1>Orders</h1><p>${orders.length ? `${orders.length} to look after. Updates by itself.` : "Nothing waiting. New orders will appear here."}</p></div></div>
       <div class="tickets">${orders.map((o) => `<article class="ticket ticket--${esc(o.status)}"><header><b>Table ${o.table}</b><span>${LABEL[o.status]}</span></header>
         <small>#${o.number} for ${esc(o.name)}, ${new Date(o.placedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</small>
         <ul>${o.items.map((i) => `<li><b>${i.qty}</b> ${esc(i.name)}</li>`).join("")}</ul>
         ${o.prize ? `<p class="treat">Free from the wheel: <b>${esc(o.prize)}</b></p>` : o.spin ? `<p class="treat">Wheel treat: the customer hasn't spun yet</p>` : ""}
+        ${o.freeDrink ? `<p class="treat">Free with stars: <b>${esc(o.freeDrink.name)}</b></p>` : ""}
         <p class="owed">Bill <b>₹${Number(o.total).toLocaleString("en-IN")}</b></p>
-        <button class="btn btn--green" data-id="${o.id}" data-from="${o.status}" data-prize="${esc(o.prize || "")}">${NEXT[o.status]}</button></article>`).join("")}</div>`;
+        <button class="btn btn--green" data-id="${o.id}" data-from="${o.status}" data-prize="${esc(o.prize || "")}">${NEXT[o.status]}</button></article>`).join("")}</div>
+      ${reviews.length ? `<section class="reviews"><h2>Latest reviews</h2>${reviews.map((r) => `<article class="card"><header><span class="rating" aria-label="${r.rating} out of 5">${"★".repeat(r.rating)}<i>${"★".repeat(5 - r.rating)}</i></span><small>#${r.number}, table ${r.table}, ${esc(r.name)}, ${new Date(r.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</small></header>${r.text ? `<p>${esc(r.text)}</p>` : ""}</article>`).join("")}</section>` : ""}`;
     sessionStorage.setItem("kaapi-pin", pin);
     return true;
   } catch (e) {

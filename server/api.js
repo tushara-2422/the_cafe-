@@ -2,7 +2,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { MENU, findItem, TABLES, STARS_NEEDED, STAR_MIN_ORDER, SPIN_MIN_ORDER, PRIZES, discountFor } from "../menu-data.js";
+import { MENU, findItem, TABLES, STARS_NEEDED, STAR_MIN_ORDER, DRINK_MIN_ORDER, SPIN_MIN_ORDER, PRIZES, priceOrder } from "../menu-data.js";
 
 const MIN = 60_000, DAY = 24 * 60 * MIN;
 const OTP_LIFE = 5 * MIN, RESEND_WAIT = 30_000, SESSION_LIFE = 30 * DAY;
@@ -52,10 +52,10 @@ export function createApi({ dev = false } = {}) {
     if (!u) throw new Fail(401, "Please log in again.");
     return u;
   }
-  function rollMonth(u) { if (u.month !== monthNow()) { u.month = monthNow(); u.stars = 0; } }
-  const publicUser = (u) => { rollMonth(u); return { name: u.name, phone: u.phone, stars: u.stars, rewards: u.rewards }; };
-  const publicOrder = ({ id, number, table, items, subtotal, discount, percent, usedReward, total, status, starEarned, rewardEarned, spin, prize, createdAt, placedAt }) =>
-    ({ id, number, table, items, subtotal, discount, percent, usedReward, total, status, starEarned, rewardEarned, spin, prize, createdAt, placedAt });
+  function rollMonth(u) { if (u.month !== monthNow()) { u.month = monthNow(); u.stars = 0; u.drinkStars = 0; } }
+  const publicUser = (u) => { rollMonth(u); return { name: u.name, phone: u.phone, stars: u.stars, rewards: u.rewards, drinkStars: u.drinkStars || 0, drinks: u.drinks || 0 }; };
+  const publicOrder = ({ id, number, table, items, subtotal, freeDrink, drinkOff, discount, percent, usedReward, total, status, starEarned, rewardEarned, drinkStarEarned, drinkRewardEarned, spin, prize, review, createdAt, placedAt }) =>
+    ({ id, number, table, items, subtotal, freeDrink, drinkOff, discount, percent, usedReward, total, status, starEarned, rewardEarned, drinkStarEarned, drinkRewardEarned, spin, prize, review, createdAt, placedAt });
 
   async function sendWhatsApp(phone, code) {
     const r = await fetch(`https://graph.facebook.com/${env.WHATSAPP_API_VERSION || "v23.0"}/${env.WHATSAPP_PHONE_ID}/messages`, {
@@ -87,9 +87,16 @@ export function createApi({ dev = false } = {}) {
   function place(order, user) {
     order.status = "placed"; order.placedAt = Date.now();
     if (order.usedReward) user.rewards--;
+    if (order.freeDrink) user.drinks--;
     rollMonth(user);
     order.spin = order.subtotal >= SPIN_MIN_ORDER;
-    if (order.total >= STAR_MIN_ORDER) {
+    // stars go by the food and drink total, before discounts; an order of 1,999 or more earns both kinds
+    if (order.subtotal >= DRINK_MIN_ORDER) {
+      order.drinkStarEarned = true;
+      user.drinkStars = (user.drinkStars || 0) + 1;
+      if (user.drinkStars >= STARS_NEEDED) { user.drinkStars = 0; user.drinks = (user.drinks || 0) + 1; order.drinkRewardEarned = true; }
+    }
+    if (order.subtotal >= STAR_MIN_ORDER) {
       order.starEarned = true;
       user.stars++;
       if (user.stars >= STARS_NEEDED) { user.stars = 0; user.rewards++; order.rewardEarned = true; }
@@ -171,9 +178,7 @@ export function createApi({ dev = false } = {}) {
       });
       limit("order" + u.phone, 20, 60 * MIN, "Too many orders. Please wait a while.");
       rollMonth(u);
-      const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-      const { percent, usedReward, discount } = discountFor(subtotal, u.rewards);
-      const order = { id: randomBytes(8).toString("hex"), number: db.nextOrder++, phone: u.phone, name: u.name, table, items, subtotal, discount, percent, usedReward, total: subtotal - discount, key: String(body.key || "").slice(0, 60), createdAt: Date.now() };
+      const order = { id: randomBytes(8).toString("hex"), number: db.nextOrder++, phone: u.phone, name: u.name, table, items, ...priceOrder(items, u), key: String(body.key || "").slice(0, 60), createdAt: Date.now() };
       db.orders.push(order);
       place(order, u);
       return { order: publicOrder(order), user: publicUser(u) };
@@ -186,9 +191,22 @@ export function createApi({ dev = false } = {}) {
       return { order: publicOrder(order) };
     },
 
+    /* one review per order, from the customer who placed it */
+    "POST /api/review": (req, body) => {
+      const u = needUser(req), order = db.orders.find((o) => o.id === body.orderId && o.phone === u.phone && o.placedAt);
+      if (!order) throw new Fail(404, "We couldn't find that order.");
+      if (order.review) return { order: publicOrder(order) }; // sent twice
+      const rating = Number(body.rating), text = String(body.text || "").trim().slice(0, 500);
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Fail(400, "Please choose from 1 to 5 stars.");
+      order.review = { rating, text, at: Date.now() };
+      save();
+      return { order: publicOrder(order) };
+    },
+
     "GET /api/kitchen": (req) => {
       needPin(req);
-      return { orders: db.orders.filter((o) => (o.placedAt && o.status !== "served") || (o.prize && !o.prizeGiven)).map((o) => ({ ...publicOrder(o), name: o.name })) };
+      const reviews = db.orders.filter((o) => o.review).sort((a, b) => b.review.at - a.review.at).slice(0, 30).map((o) => ({ number: o.number, table: o.table, name: o.name, ...o.review }));
+      return { orders: db.orders.filter((o) => (o.placedAt && o.status !== "served") || (o.prize && !o.prizeGiven)).map((o) => ({ ...publicOrder(o), name: o.name })), reviews };
     },
     "POST /api/kitchen": (req, body) => {
       needPin(req);

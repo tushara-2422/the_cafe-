@@ -1,6 +1,6 @@
 /* Demo only: the same answers as server/api.js, kept in this browser. No message is sent,
    and the café does not receive these orders. */
-import { findItem, TABLES, STARS_NEEDED, STAR_MIN_ORDER, SPIN_MIN_ORDER, PRIZES, discountFor } from "./menu-data.js";
+import { findItem, TABLES, STARS_NEEDED, STAR_MIN_ORDER, DRINK_MIN_ORDER, SPIN_MIN_ORDER, PRIZES, priceOrder } from "./menu-data.js";
 const KEY = "kaapi-demo", FLOW = ["placed", "preparing", "ready", "served"];
 const fail = (status, msg) => { throw Object.assign(new Error(msg), { status }); };
 const load = () => { try { return moved(JSON.parse(localStorage.getItem(KEY))) || fresh(); } catch { return fresh(); } };
@@ -16,8 +16,8 @@ let otp;
 
 export function demoApi(path, body, headers) {
   const db = load(), u = db.users[db.session];
-  if (u && u.month !== month()) { u.month = month(); u.stars = 0; }
-  const me = () => ({ name: u.name, phone: u.phone, stars: u.stars, rewards: u.rewards });
+  if (u && u.month !== month()) { u.month = month(); u.stars = 0; u.drinkStars = 0; }
+  const me = () => ({ name: u.name, phone: u.phone, stars: u.stars, rewards: u.rewards, drinkStars: u.drinkStars || 0, drinks: u.drinks || 0 });
   const needUser = () => u || fail(401, "Please log in again.");
 
   switch (path + (body ? " post" : "")) {
@@ -46,12 +46,15 @@ export function demoApi(path, body, headers) {
       if (!Number.isInteger(table) || table < 1 || table > TABLES) fail(400, "Please choose your table first.");
       const items = body.items.map(({ id, qty }) => ({ ...findItem(id), qty })).map(({ id, name, price, qty }) => ({ id, name, price, qty }));
       if (!items.length) fail(400, "Your order is empty.");
-      const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-      const { percent, usedReward, discount } = discountFor(subtotal, u.rewards);
-      const o = { id: crypto.getRandomValues(new Uint32Array(2)).join("-"), number: db.next++, phone: u.phone, name: u.name, table, items, subtotal, discount, percent, usedReward, total: subtotal - discount, status: "placed", createdAt: Date.now(), placedAt: Date.now() };
-      if (usedReward) u.rewards--;
+      const o = { id: crypto.getRandomValues(new Uint32Array(2)).join("-"), number: db.next++, phone: u.phone, name: u.name, table, items, ...priceOrder(items, u), status: "placed", createdAt: Date.now(), placedAt: Date.now() };
+      if (o.usedReward) u.rewards--;
+      if (o.freeDrink) u.drinks--;
       o.spin = o.subtotal >= SPIN_MIN_ORDER;
-      if (o.total >= STAR_MIN_ORDER) {
+      if (o.subtotal >= DRINK_MIN_ORDER) {
+        o.drinkStarEarned = true;
+        if ((u.drinkStars = (u.drinkStars || 0) + 1) >= STARS_NEEDED) { u.drinkStars = 0; u.drinks = (u.drinks || 0) + 1; o.drinkRewardEarned = true; }
+      }
+      if (o.subtotal >= STAR_MIN_ORDER) {
         o.starEarned = true;
         if (++u.stars >= STARS_NEEDED) { u.stars = 0; u.rewards++; o.rewardEarned = true; }
       }
@@ -66,9 +69,21 @@ export function demoApi(path, body, headers) {
       if (!o.prize) { o.prize = PRIZES[Math.floor(Math.random() * PRIZES.length)]; save(db); }
       return { order: o };
     }
+    case "review post": {
+      needUser();
+      const o = db.orders.find((x) => x.id === body.orderId && x.phone === u.phone && x.placedAt);
+      if (!o) fail(404, "We couldn't find that order.");
+      const rating = Number(body.rating);
+      if (!o.review) {
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) fail(400, "Please choose from 1 to 5 stars.");
+        o.review = { rating, text: String(body.text || "").trim().slice(0, 500), at: Date.now() };
+        save(db);
+      }
+      return { order: o };
+    }
     case "kitchen": case "kitchen post": {
       if (headers["x-kitchen-pin"] !== "1234") fail(401, "Wrong PIN.");
-      if (!body) return { orders: db.orders.filter((o) => o.placedAt && (o.status !== "served" || (o.prize && !o.prizeGiven))) };
+      if (!body) return { orders: db.orders.filter((o) => o.placedAt && (o.status !== "served" || (o.prize && !o.prizeGiven))), reviews: db.orders.filter((o) => o.review).sort((a, b) => b.review.at - a.review.at).slice(0, 30).map((o) => ({ number: o.number, table: o.table, name: o.name, ...o.review })) };
       const o = db.orders.find((x) => x.id === body.id);
       if (o && o.status === body.from && o.status !== "served") { o.status = FLOW[FLOW.indexOf(o.status) + 1]; if (o.status === "served" && o.prize) o.prizeGiven = body.prize === o.prize; save(db); }
       else if (o?.status === "served" && o.prize) { o.prizeGiven = true; save(db); }
