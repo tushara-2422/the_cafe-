@@ -1,0 +1,4 @@
+.report-period-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); flex-wrap: wrap; margin-bottom: var(--card-gap); }
+.report-chart-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--card-gap); margin: var(--card-gap) 0; align-items: start; }
+
+@media (max-width: 1100px) { .report-chart-grid { grid-template-columns: 1fr; } }

@@ -1,0 +1,6 @@
+.settings-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--card-gap); align-items: start; }
+.settings-side-column { display: grid; gap: var(--card-gap); }
+.settings-bottom-row { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+
+@media (max-width: 1100px) { .settings-form { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .settings-bottom-row > * { flex: 1; } }
